@@ -17,6 +17,7 @@ import {
 } from '../api/visits';
 import { useAuth } from '../context/useAuth';
 import { useI18n } from '../i18n/useI18n';
+import { AppSelect } from '../components/common/AppSelect';
 import type { Doctor } from '../types/reception';
 import type {
   ClinicPatientSummary,
@@ -238,22 +239,22 @@ export const VisitsPage: React.FC = () => {
             />
           </div>
           <div className="md:col-span-5">
-            <select
+            <AppSelect
+              size="md"
               value={filterDoctorId}
-              onChange={(e) => {
+              onChange={(val) => {
                 setOffset(0);
-                setFilterDoctorId(e.target.value);
+                setFilterDoctorId(val);
               }}
               aria-label={t.visitSelectDoctorLabel}
-              className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-            >
-              <option value="ALL">{t.allDoctors}</option>
-              {doctors.map((doc) => (
-                <option key={doc.id} value={String(doc.id)}>
-                  {doc.full_name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: t.allDoctors },
+                ...doctors.map((doc) => ({
+                  value: String(doc.id),
+                  label: doc.full_name,
+                })),
+              ]}
+            />
           </div>
         </div>
       </div>
@@ -435,20 +436,20 @@ export const VisitsPage: React.FC = () => {
                       {t.visitNoEligibleTickets}
                     </p>
                   ) : (
-                    <select
-                      value={selectedTicketId}
-                      onChange={(e) => handleSelectTicket(e.target.value)}
+                    <AppSelect
                       required
-                      className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                    >
-                      <option value="">{t.visitTicketRequiredError}</option>
-                      {eligibleTickets.map((item) => (
-                        <option key={item.ticket_id} value={String(item.ticket_id)}>
-                          #{item.ticket_number} — {item.patient_name} ({item.doctor_name},{' '}
-                          {item.queue_date})
-                        </option>
-                      ))}
-                    </select>
+                      size="md"
+                      aria-label={t.visitSelectTicketLabel}
+                      value={selectedTicketId}
+                      onChange={handleSelectTicket}
+                      options={[
+                        { value: '', label: t.visitTicketRequiredError },
+                        ...eligibleTickets.map((item) => ({
+                          value: String(item.ticket_id),
+                          label: `#${item.ticket_number} — ${item.patient_name} (${item.doctor_name}, ${item.queue_date})`,
+                        })),
+                      ]}
+                    />
                   )}
                 </div>
               ) : (
@@ -457,38 +458,40 @@ export const VisitsPage: React.FC = () => {
                     <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                       {t.visitSelectPatientLabel} *
                     </label>
-                    <select
-                      value={selectedPatientId}
-                      onChange={(e) => setSelectedPatientId(e.target.value)}
+                    <AppSelect
                       required
-                      className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                    >
-                      <option value="">{t.visitPatientRequiredError}</option>
-                      {patients.map((p) => (
-                        <option key={p.id} value={String(p.id)}>
-                          {p.full_name} ({p.phone})
-                        </option>
-                      ))}
-                    </select>
+                      size="md"
+                      aria-label={t.visitSelectPatientLabel}
+                      value={selectedPatientId}
+                      onChange={setSelectedPatientId}
+                      options={[
+                        { value: '', label: t.visitPatientRequiredError },
+                        ...patients.map((p) => ({
+                          value: String(p.id),
+                          label: `${p.full_name} (${p.phone})`,
+                        })),
+                      ]}
+                    />
                   </div>
 
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                       {t.visitSelectDoctorLabel} *
                     </label>
-                    <select
-                      value={selectedDoctorId}
-                      onChange={(e) => setSelectedDoctorId(e.target.value)}
+                    <AppSelect
                       required
-                      className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                    >
-                      <option value="">{t.visitDoctorRequiredError}</option>
-                      {doctors.map((d) => (
-                        <option key={d.id} value={String(d.id)}>
-                          {d.full_name}
-                        </option>
-                      ))}
-                    </select>
+                      size="md"
+                      aria-label={t.visitSelectDoctorLabel}
+                      value={selectedDoctorId}
+                      onChange={setSelectedDoctorId}
+                      options={[
+                        { value: '', label: t.visitDoctorRequiredError },
+                        ...doctors.map((d) => ({
+                          value: String(d.id),
+                          label: d.full_name,
+                        })),
+                      ]}
+                    />
                   </div>
                 </>
               )}

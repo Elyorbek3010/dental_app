@@ -16,6 +16,7 @@ import {
 } from '../../api/payments';
 import { useAuth } from '../../context/useAuth';
 import { useI18n } from '../../i18n/useI18n';
+import { AppSelect } from '../common/AppSelect';
 import type {
   BalanceStatus,
   PaymentItem,
@@ -381,31 +382,32 @@ export const VisitPaymentsSection: React.FC<VisitPaymentsSectionProps> = ({
                   <label className="mb-1 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                     {t.serviceCurrencyLabel}
                   </label>
-                  <select
+                  <AppSelect
+                    size="sm"
+                    aria-label={t.serviceCurrencyLabel}
                     value={currency}
-                    onChange={(e) => setCurrency(e.target.value)}
-                    className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                  >
-                    {unpaidCurrencies.map((b) => (
-                      <option key={b.currency} value={b.currency}>
-                        {b.currency}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCurrency}
+                    options={unpaidCurrencies.map((b) => ({
+                      value: b.currency,
+                      label: b.currency,
+                    }))}
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                     {t.paymentMethodLabel}
                   </label>
-                  <select
+                  <AppSelect
+                    size="sm"
+                    aria-label={t.paymentMethodLabel}
                     value={method}
-                    onChange={(e) => setMethod(e.target.value as PaymentMethod)}
-                    className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                  >
-                    <option value="CASH">{t.paymentMethodCash}</option>
-                    <option value="CARD">{t.paymentMethodCard}</option>
-                    <option value="TRANSFER">{t.paymentMethodTransfer}</option>
-                  </select>
+                    onChange={(val) => setMethod(val as PaymentMethod)}
+                    options={[
+                      { value: 'CASH', label: t.paymentMethodCash },
+                      { value: 'CARD', label: t.paymentMethodCard },
+                      { value: 'TRANSFER', label: t.paymentMethodTransfer },
+                    ]}
+                  />
                 </div>
                 <div className="sm:col-span-3">
                   <label className="mb-1 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
@@ -619,15 +621,17 @@ export const VisitPaymentsSection: React.FC<VisitPaymentsSectionProps> = ({
                     <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                       {t.paymentMethodLabel} *
                     </label>
-                    <select
+                    <AppSelect
+                      size="md"
+                      aria-label={t.paymentMethodLabel}
                       value={adjustMethod}
-                      onChange={(e) => setAdjustMethod(e.target.value as PaymentMethod)}
-                      className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                    >
-                      <option value="CASH">{t.paymentMethodCash}</option>
-                      <option value="CARD">{t.paymentMethodCard}</option>
-                      <option value="TRANSFER">{t.paymentMethodTransfer}</option>
-                    </select>
+                      onChange={(val) => setAdjustMethod(val as PaymentMethod)}
+                      options={[
+                        { value: 'CASH', label: t.paymentMethodCash },
+                        { value: 'CARD', label: t.paymentMethodCard },
+                        { value: 'TRANSFER', label: t.paymentMethodTransfer },
+                      ]}
+                    />
                   </div>
                   <div>
                     <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">

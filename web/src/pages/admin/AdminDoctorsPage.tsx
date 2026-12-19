@@ -21,6 +21,7 @@ import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { AlertBanner } from '../../components/common/AlertBanner';
 import { PageHeader } from '../../components/common/PageHeader';
 import { AppButton } from '../../components/common/AppButton';
+import { AppSelect } from '../../components/common/AppSelect';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 
@@ -241,21 +242,22 @@ export const AdminDoctorsPage: React.FC = () => {
         </div>
 
         {/* Specialization Filter Dropdown */}
-        <div className="relative min-w-48">
-          <Filter className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[#64748B] dark:text-[#A5B4C7]" />
-          <select
-            value={selectedSpecFilter}
-            onChange={(e) => setSelectedSpecFilter(e.target.value)}
-            className="w-full appearance-none rounded-xl border border-[#DCE9EE] bg-white pl-8 pr-8 py-2 text-xs font-medium text-[#14283F] shadow-2xs focus:border-[#0D9488] focus:ring-2 focus:ring-[#0D9488]/15 focus:outline-hidden dark:border-[#253F5B] dark:bg-[#12243A] dark:text-[#F1F5F9]"
-          >
-            <option value="ALL">{t.adminFilterAll}</option>
-            {specializations.map((spec) => (
-              <option key={spec.id} value={String(spec.id)}>
-                {getSpecDisplayName(spec)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <AppSelect
+          size="sm"
+          surface="solid"
+          aria-label={t.filterBySpecialization}
+          leftIcon={<Filter className="h-3.5 w-3.5" />}
+          value={selectedSpecFilter}
+          onChange={setSelectedSpecFilter}
+          options={[
+            { value: 'ALL', label: t.adminFilterAll },
+            ...specializations.map((spec) => ({
+              value: String(spec.id),
+              label: getSpecDisplayName(spec),
+            })),
+          ]}
+          className="min-w-48"
+        />
 
         {/* Active/Inactive Status Toggle */}
         <div className="inline-flex rounded-xl border border-[#DCE9EE] bg-white p-1 dark:border-[#253F5B] dark:bg-[#12243A]">
@@ -415,19 +417,21 @@ export const AdminDoctorsPage: React.FC = () => {
                 <label className="block font-semibold text-[#14283F] dark:text-[#F1F5F9]">
                   {t.adminDoctorSpecSelect} <span className="text-rose-500">*</span>
                 </label>
-                <select
+                <AppSelect
                   required
-                  value={specializationId}
-                  onChange={(e) => setSpecializationId(Number(e.target.value))}
-                  className="mt-1.5 block w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3.5 py-2.5 text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:ring-2 focus:ring-[#0D9488]/15 focus:outline-hidden dark:border-[#253F5B] dark:bg-[#12243A] dark:text-[#F1F5F9] dark:focus:border-[#2DD4BF] dark:focus:bg-[#0B1728] dark:[&_option]:bg-[#12243A] dark:[&_option]:text-[#F1F5F9]"
-                >
-                  <option value="">-- {t.adminDoctorSpecSelect} --</option>
-                  {specializations.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {getSpecDisplayName(s)}
-                    </option>
-                  ))}
-                </select>
+                  size="md"
+                  aria-label={t.adminDoctorSpecSelect}
+                  value={specializationId ? String(specializationId) : ''}
+                  onChange={(val) => setSpecializationId(Number(val))}
+                  options={[
+                    { value: '', label: `-- ${t.adminDoctorSpecSelect} --` },
+                    ...specializations.map((s) => ({
+                      value: String(s.id),
+                      label: getSpecDisplayName(s),
+                    })),
+                  ]}
+                  className="mt-1.5"
+                />
               </div>
 
               <div>

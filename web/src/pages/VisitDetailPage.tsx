@@ -20,6 +20,7 @@ import {
   voidVisitServiceApi,
 } from '../api/visits';
 import { useI18n } from '../i18n/useI18n';
+import { AppSelect } from '../components/common/AppSelect';
 import type { ClinicService } from '../types/admin';
 import type { VisitDetail, VisitServiceLine } from '../types/visits';
 import { formatMoney, isValidFdiTooth } from '../utils/formatMoney';
@@ -427,19 +428,20 @@ export const VisitDetailPage: React.FC = () => {
               <label className="mb-1 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                 {t.visitServiceSelectLabel} *
               </label>
-              <select
-                value={selectedServiceId}
-                onChange={(e) => setSelectedServiceId(e.target.value)}
+              <AppSelect
                 required
-                className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-              >
-                <option value="">{t.visitServiceRequiredError}</option>
-                {departmentServices.map((svc) => (
-                  <option key={svc.id} value={String(svc.id)}>
-                    {svc.name} — {formatMoney(svc.price, svc.currency)}
-                  </option>
-                ))}
-              </select>
+                size="md"
+                aria-label={t.visitServiceSelectLabel}
+                value={selectedServiceId}
+                onChange={setSelectedServiceId}
+                options={[
+                  { value: '', label: t.visitServiceRequiredError },
+                  ...departmentServices.map((svc) => ({
+                    value: String(svc.id),
+                    label: `${svc.name} — ${formatMoney(svc.price, svc.currency)}`,
+                  })),
+                ]}
+              />
             </div>
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">

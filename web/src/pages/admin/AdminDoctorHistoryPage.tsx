@@ -19,6 +19,7 @@ import { useI18n } from '../../i18n/useI18n';
 import type { AdminDoctorPerformanceResponse, ReportingPeriod } from '../../types/admin';
 import { AlertBanner } from '../../components/common/AlertBanner';
 import { AppButton } from '../../components/common/AppButton';
+import { AppSelect } from '../../components/common/AppSelect';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
 import { PageHeader } from '../../components/common/PageHeader';
@@ -243,38 +244,36 @@ export const AdminDoctorHistoryPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <select
+          <AppSelect
+            size="xs"
             aria-label={t.doctor}
-            value={selectedDoctorId ?? ''}
-            onChange={(e) =>
-              setSelectedDoctorId(e.target.value ? Number(e.target.value) : undefined)
-            }
-            className="rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-1.5 text-xs font-semibold text-[#14283F] focus:border-[#0D9488] focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-          >
-            <option value="">{t.allDoctors}</option>
-            {(report?.doctors ?? []).map((d) => (
-              <option key={d.doctor_id} value={d.doctor_id}>
-                {d.doctor_name}
-              </option>
-            ))}
-          </select>
+            value={selectedDoctorId ? String(selectedDoctorId) : ''}
+            onChange={(val) => setSelectedDoctorId(val ? Number(val) : undefined)}
+            options={[
+              { value: '', label: t.allDoctors },
+              ...(report?.doctors ?? []).map((d) => ({
+                value: String(d.doctor_id),
+                label: d.doctor_name,
+              })),
+            ]}
+            className="min-w-44"
+          />
 
           {specializations.length > 1 && (
-            <select
+            <AppSelect
+              size="xs"
               aria-label={t.filterBySpecialization}
-              value={selectedSpecId ?? ''}
-              onChange={(e) =>
-                setSelectedSpecId(e.target.value ? Number(e.target.value) : undefined)
-              }
-              className="rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-1.5 text-xs font-semibold text-[#14283F] focus:border-[#0D9488] focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-            >
-              <option value="">{t.allSpecializations}</option>
-              {specializations.map((sp) => (
-                <option key={sp.id} value={sp.id}>
-                  {sp.name}
-                </option>
-              ))}
-            </select>
+              value={selectedSpecId ? String(selectedSpecId) : ''}
+              onChange={(val) => setSelectedSpecId(val ? Number(val) : undefined)}
+              options={[
+                { value: '', label: t.allSpecializations },
+                ...specializations.map((sp) => ({
+                  value: String(sp.id),
+                  label: sp.name,
+                })),
+              ]}
+              className="min-w-44"
+            />
           )}
 
           {period === 'custom' && (
