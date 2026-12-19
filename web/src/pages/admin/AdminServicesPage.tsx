@@ -20,6 +20,7 @@ import type { AdminSpecialization, ClinicService } from '../../types/admin';
 import { useI18n } from '../../i18n/useI18n';
 import { AlertBanner } from '../../components/common/AlertBanner';
 import { AppButton } from '../../components/common/AppButton';
+import { AppSelect } from '../../components/common/AppSelect';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { EmptyState } from '../../components/common/EmptyState';
 import { LoadingSkeleton } from '../../components/common/LoadingSkeleton';
@@ -274,19 +275,19 @@ export const AdminServicesPage: React.FC = () => {
           </div>
 
           <div className="md:col-span-4">
-            <select
+            <AppSelect
+              size="md"
               value={selectedSpecId}
-              onChange={(e) => setSelectedSpecId(e.target.value)}
+              onChange={setSelectedSpecId}
               aria-label={t.filterBySpecialization}
-              className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-            >
-              <option value="ALL">{t.allSpecializations}</option>
-              {specializations.map((spec) => (
-                <option key={spec.id} value={String(spec.id)}>
-                  {getLocalizedSpecName(spec)}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: t.allSpecializations },
+                ...specializations.map((spec) => ({
+                  value: String(spec.id),
+                  label: getLocalizedSpecName(spec),
+                })),
+              ]}
+            />
           </div>
 
           <div className="flex items-center gap-1.5 md:col-span-3">
@@ -423,19 +424,20 @@ export const AdminServicesPage: React.FC = () => {
                 <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                   {t.serviceDepartmentLabel} *
                 </label>
-                <select
-                  value={formSpecId}
-                  onChange={(e) => setFormSpecId(e.target.value)}
-                  className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
+                <AppSelect
                   required
-                >
-                  <option value="">{t.serviceDepartmentRequiredError}</option>
-                  {specializations.map((spec) => (
-                    <option key={spec.id} value={String(spec.id)}>
-                      {getLocalizedSpecName(spec)}
-                    </option>
-                  ))}
-                </select>
+                  size="md"
+                  aria-label={t.serviceDepartmentLabel}
+                  value={formSpecId}
+                  onChange={setFormSpecId}
+                  options={[
+                    { value: '', label: t.serviceDepartmentRequiredError },
+                    ...specializations.map((spec) => ({
+                      value: String(spec.id),
+                      label: getLocalizedSpecName(spec),
+                    })),
+                  ]}
+                />
               </div>
 
               <div>
@@ -472,15 +474,17 @@ export const AdminServicesPage: React.FC = () => {
                   <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                     {t.serviceCurrencyLabel}
                   </label>
-                  <select
+                  <AppSelect
+                    size="md"
+                    aria-label={t.serviceCurrencyLabel}
                     value={formCurrency}
-                    onChange={(e) => setFormCurrency(e.target.value)}
-                    className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                  >
-                    <option value="UZS">UZS</option>
-                    <option value="USD">USD</option>
-                    <option value="EUR">EUR</option>
-                  </select>
+                    onChange={setFormCurrency}
+                    options={[
+                      { value: 'UZS', label: 'UZS' },
+                      { value: 'USD', label: 'USD' },
+                      { value: 'EUR', label: 'EUR' },
+                    ]}
+                  />
                 </div>
               </div>
 

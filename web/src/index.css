@@ -57,6 +57,13 @@
     box-shadow: 0 0 0 1000px var(--dental-surface-elevated) inset;
     transition: background-color 5000s ease-in-out 0s;
   }
+
+  .dark select,
+  .dark select option,
+  .dark select optgroup {
+    background-color: var(--dental-surface);
+    color: var(--dental-text);
+  }
 }
 
 @keyframes dentalFadeIn {

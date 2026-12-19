@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { AppSelect } from '../components/common/AppSelect';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   BellRing,
@@ -1030,18 +1031,21 @@ export const QueueManagementPage: React.FC = () => {
                   />
                 </div>
 
-                <select
+                <AppSelect
+                  size="xs"
+                  surface="solid"
                   value={checkInFilter}
-                  onChange={(e) =>
-                    setCheckInFilter(e.target.value as 'ALL' | 'CHECKED_IN' | 'NOT_CHECKED_IN')
+                  onChange={(val) =>
+                    setCheckInFilter(val as 'ALL' | 'CHECKED_IN' | 'NOT_CHECKED_IN')
                   }
                   aria-label={t.checkInState}
-                  className="rounded-xl border border-[#DCE9EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#14283F] focus:border-[#0D9488] focus:outline-hidden dark:border-[#253F5B] dark:bg-[#1A3047] dark:text-[#F1F5F9] dark:[&_option]:bg-[#12243A] dark:[&_option]:text-[#F1F5F9]"
-                >
-                  <option value="ALL">{t.allStatuses}</option>
-                  <option value="CHECKED_IN">{t.checkedIn}</option>
-                  <option value="NOT_CHECKED_IN">{t.notCheckedIn}</option>
-                </select>
+                  options={[
+                    { value: 'ALL', label: t.allStatuses },
+                    { value: 'CHECKED_IN', label: t.checkedIn },
+                    { value: 'NOT_CHECKED_IN', label: t.notCheckedIn },
+                  ]}
+                  className="min-w-36"
+                />
               </div>
             )}
           </div>

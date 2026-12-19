@@ -21,6 +21,7 @@ import {
   getTopServicesReportApi,
 } from '../../api/reports';
 import { useI18n } from '../../i18n/useI18n';
+import { AppSelect } from '../../components/common/AppSelect';
 import type { AdminSpecialization } from '../../types/admin';
 import type {
   ClinicFinancialSummaryReport,
@@ -259,39 +260,42 @@ export const AdminFinancialReportsPage: React.FC = () => {
             <label className="mb-1 block text-xs font-semibold text-[#64748B] dark:text-[#A5B4C7]">
               {t.serviceDepartmentLabel}
             </label>
-            <select
+            <AppSelect
+              size="sm"
+              aria-label={t.serviceDepartmentLabel}
               value={selectedSpecId}
-              onChange={(e) => {
+              onChange={(val) => {
                 setDebtorOffset(0);
-                setSelectedSpecId(e.target.value);
+                setSelectedSpecId(val);
               }}
-              className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-xs text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-            >
-              <option value="ALL">{t.allSpecializations}</option>
-              {specializations.map((s) => (
-                <option key={s.id} value={String(s.id)}>
-                  {getLocalizedSpecName(s)}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: t.allSpecializations },
+                ...specializations.map((s) => ({
+                  value: String(s.id),
+                  label: getLocalizedSpecName(s),
+                })),
+              ]}
+            />
           </div>
           <div className="lg:col-span-3">
             <label className="mb-1 block text-xs font-semibold text-[#64748B] dark:text-[#A5B4C7]">
               {t.serviceCurrencyLabel}
             </label>
-            <select
+            <AppSelect
+              size="sm"
+              aria-label={t.serviceCurrencyLabel}
               value={selectedCurrency}
-              onChange={(e) => {
+              onChange={(val) => {
                 setDebtorOffset(0);
-                setSelectedCurrency(e.target.value);
+                setSelectedCurrency(val);
               }}
-              className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-xs text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-            >
-              <option value="ALL">{t.reportsAllCurrencies}</option>
-              <option value="UZS">UZS</option>
-              <option value="USD">USD</option>
-              <option value="EUR">EUR</option>
-            </select>
+              options={[
+                { value: 'ALL', label: t.reportsAllCurrencies },
+                { value: 'UZS', label: 'UZS' },
+                { value: 'USD', label: 'USD' },
+                { value: 'EUR', label: 'EUR' },
+              ]}
+            />
           </div>
           <div className="flex items-end lg:col-span-2">
             <AppButton

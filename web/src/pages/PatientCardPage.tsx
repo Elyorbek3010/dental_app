@@ -20,6 +20,7 @@ import type { PatientCardResponse } from '../types/visits';
 import { formatMoney } from '../utils/formatMoney';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { AppButton } from '../components/common/AppButton';
+import { AppSelect } from '../components/common/AppSelect';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { PageHeader } from '../components/common/PageHeader';
@@ -438,19 +439,20 @@ export const PatientCardPage: React.FC = () => {
                 <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
                   {t.visitSelectDoctorLabel} *
                 </label>
-                <select
-                  value={selectedDoctorId}
-                  onChange={(e) => setSelectedDoctorId(e.target.value)}
+                <AppSelect
                   required
-                  className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-                >
-                  <option value="">{t.visitDoctorRequiredError}</option>
-                  {doctors.map((d) => (
-                    <option key={d.id} value={String(d.id)}>
-                      {d.full_name}
-                    </option>
-                  ))}
-                </select>
+                  size="md"
+                  aria-label={t.visitSelectDoctorLabel}
+                  value={selectedDoctorId}
+                  onChange={setSelectedDoctorId}
+                  options={[
+                    { value: '', label: t.visitDoctorRequiredError },
+                    ...doctors.map((d) => ({
+                      value: String(d.id),
+                      label: d.full_name,
+                    })),
+                  ]}
+                />
               </div>
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">

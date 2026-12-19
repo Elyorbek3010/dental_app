@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/useI18n';
 import type { ClinicService } from '../types/admin';
 import type { Specialization } from '../types/reception';
 import { AlertBanner } from '../components/common/AlertBanner';
+import { AppSelect } from '../components/common/AppSelect';
 import { EmptyState } from '../components/common/EmptyState';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { PageHeader } from '../components/common/PageHeader';
@@ -128,19 +129,19 @@ export const ReceptionServicesPage: React.FC = () => {
             />
           </div>
           <div className="sm:col-span-5">
-            <select
+            <AppSelect
+              size="md"
               value={selectedSpecId}
-              onChange={(e) => setSelectedSpecId(e.target.value)}
+              onChange={setSelectedSpecId}
               aria-label={t.filterBySpecialization}
-              className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2 text-sm text-[#14283F] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
-            >
-              <option value="ALL">{t.allSpecializations}</option>
-              {specializations.map((spec) => (
-                <option key={spec.id} value={String(spec.id)}>
-                  {spec.name}
-                </option>
-              ))}
-            </select>
+              options={[
+                { value: 'ALL', label: t.allSpecializations },
+                ...specializations.map((spec) => ({
+                  value: String(spec.id),
+                  label: spec.name,
+                })),
+              ]}
+            />
           </div>
         </div>
       </div>
