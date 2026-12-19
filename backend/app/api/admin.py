@@ -2,16 +2,20 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_language, require_roles
+from app.api.services import build_service_response
 from app.core.security import get_password_hash
 from app.models.clinic import Clinic
 from app.models.doctor import Doctor
 from app.models.queue import Queue
 from app.models.queue_ticket import QueueTicket, TicketStatus
+from app.models.service import Service
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.schemas.service import ServiceCreate, ServiceResponse, ServiceUpdate
 from app.schemas.admin import (
     AdminAnalyticsOverview,
     AdminClinicResponse,
@@ -671,3 +675,256 @@ def export_doctor_performance_csv(
             "Cache-Control": "no-store",
         },
     )
+
+
+# =========================================================================
+# Services & Pricing Catalog Management (v2 Module 1)
+# =========================================================================
+
+def _get_clinic_specialization_or_404(
+    db: Session,
+    clinic_id: int,
+    specialization_id: int,
+) -> Specialization:
+    spec = db.scalar(
+        select(Specialization).where(
+            Specialization.id == specialization_id,
+            Specialization.clinic_id == clinic_id,
+        )
+    )
+    if not spec:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Specialization not found in this clinic",
+        )
+    return spec
+
+
+def _get_clinic_service_or_404(
+    db: Session,
+    clinic_id: int,
+    service_id: int,
+) -> Service:
+    service = db.scalar(
+        select(Service).where(
+            Service.id == service_id,
+            Service.clinic_id == clinic_id,
+        )
+    )
+    if not service:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Service not found in this clinic",
+        )
+    return service
+
+
+def _ensure_unique_service_name(
+    db: Session,
+    clinic_id: int,
+    specialization_id: int,
+    name: str,
+    *,
+    exclude_service_id: int | None = None,
+) -> None:
+    stmt = select(Service.id).where(
+        Service.clinic_id == clinic_id,
+        Service.specialization_id == specialization_id,
+        func.lower(func.btrim(Service.name)) == name.strip().lower(),
+    )
+    if exclude_service_id is not None:
+        stmt = stmt.where(Service.id != exclude_service_id)
+    if db.scalar(stmt.limit(1)) is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A service with this name already exists in this department",
+        )
+
+
+@router.get("/services", response_model=list[ServiceResponse])
+def list_admin_services(
+    specialization_id: int | None = Query(default=None, gt=0),
+    is_active: bool | None = Query(default=None),
+    q: str | None = Query(default=None, max_length=200),
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+    lang: str = Depends(get_language),
+) -> list[ServiceResponse]:
+    clinic_id = _get_admin_clinic_id(admin)
+
+    if specialization_id is not None:
+        _get_clinic_specialization_or_404(db, clinic_id, specialization_id)
+
+    stmt = (
+        select(Service, Specialization)
+        .join(Specialization, Service.specialization_id == Specialization.id)
+        .where(
+            Service.clinic_id == clinic_id,
+            Specialization.clinic_id == clinic_id,
+        )
+    )
+    if specialization_id is not None:
+        stmt = stmt.where(Service.specialization_id == specialization_id)
+    if is_active is not None:
+        stmt = stmt.where(Service.is_active == is_active)
+    if q and q.strip():
+        stmt = stmt.where(Service.name.ilike(f"%{q.strip()}%"))
+
+    rows = db.execute(
+        stmt.order_by(Service.is_active.desc(), func.lower(Service.name).asc(), Service.id.asc())
+    ).all()
+    return [build_service_response(svc, spec, lang) for svc, spec in rows]
+
+
+@router.post(
+    "/services",
+    response_model=ServiceResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_admin_service(
+    payload: ServiceCreate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+    lang: str = Depends(get_language),
+) -> ServiceResponse:
+    clinic_id = _get_admin_clinic_id(admin)
+    spec = _get_clinic_specialization_or_404(db, clinic_id, payload.specialization_id)
+    _ensure_unique_service_name(db, clinic_id, spec.id, payload.name)
+
+    service = Service(
+        clinic_id=clinic_id,
+        specialization_id=spec.id,
+        name=payload.name,
+        description=payload.description,
+        price=payload.price,
+        currency=payload.currency,
+        is_active=payload.is_active,
+    )
+    db.add(service)
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A service with this name already exists in this department",
+        )
+    db.refresh(service)
+    return build_service_response(service, spec, lang)
+
+
+@router.get("/services/{service_id}", response_model=ServiceResponse)
+def get_admin_service_detail(
+    service_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+    lang: str = Depends(get_language),
+) -> ServiceResponse:
+    clinic_id = _get_admin_clinic_id(admin)
+    service = _get_clinic_service_or_404(db, clinic_id, service_id)
+    spec = db.scalar(
+        select(Specialization).where(
+            Specialization.id == service.specialization_id,
+            Specialization.clinic_id == clinic_id,
+        )
+    )
+    return build_service_response(service, spec, lang)
+
+
+@router.patch("/services/{service_id}", response_model=ServiceResponse)
+def update_admin_service(
+    service_id: int,
+    payload: ServiceUpdate,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+    lang: str = Depends(get_language),
+) -> ServiceResponse:
+    clinic_id = _get_admin_clinic_id(admin)
+    service = _get_clinic_service_or_404(db, clinic_id, service_id)
+
+    target_spec_id = service.specialization_id
+    if payload.specialization_id is not None:
+        target_spec = _get_clinic_specialization_or_404(db, clinic_id, payload.specialization_id)
+        target_spec_id = target_spec.id
+    else:
+        target_spec = db.scalar(
+            select(Specialization).where(
+                Specialization.id == target_spec_id,
+                Specialization.clinic_id == clinic_id,
+            )
+        )
+
+    target_name = payload.name if payload.name is not None else service.name
+    if payload.name is not None or payload.specialization_id is not None:
+        _ensure_unique_service_name(
+            db,
+            clinic_id,
+            target_spec_id,
+            target_name,
+            exclude_service_id=service.id,
+        )
+
+    service.specialization_id = target_spec_id
+    if payload.name is not None:
+        service.name = payload.name
+    if "description" in payload.model_fields_set:
+        service.description = payload.description
+    if payload.price is not None:
+        service.price = payload.price
+    if payload.currency is not None:
+        service.currency = payload.currency
+    if payload.is_active is not None:
+        service.is_active = payload.is_active
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="A service with this name already exists in this department",
+        )
+    db.refresh(service)
+    return build_service_response(service, target_spec, lang)
+
+
+@router.patch("/services/{service_id}/activate", response_model=ServiceResponse)
+def activate_admin_service(
+    service_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+    lang: str = Depends(get_language),
+) -> ServiceResponse:
+    clinic_id = _get_admin_clinic_id(admin)
+    service = _get_clinic_service_or_404(db, clinic_id, service_id)
+    service.is_active = True
+    db.commit()
+    db.refresh(service)
+    spec = db.scalar(
+        select(Specialization).where(
+            Specialization.id == service.specialization_id,
+            Specialization.clinic_id == clinic_id,
+        )
+    )
+    return build_service_response(service, spec, lang)
+
+
+@router.patch("/services/{service_id}/deactivate", response_model=ServiceResponse)
+def deactivate_admin_service(
+    service_id: int,
+    db: Session = Depends(get_db),
+    admin: User = Depends(require_roles(UserRole.ADMIN)),
+    lang: str = Depends(get_language),
+) -> ServiceResponse:
+    clinic_id = _get_admin_clinic_id(admin)
+    service = _get_clinic_service_or_404(db, clinic_id, service_id)
+    service.is_active = False
+    db.commit()
+    db.refresh(service)
+    spec = db.scalar(
+        select(Specialization).where(
+            Specialization.id == service.specialization_id,
+            Specialization.clinic_id == clinic_id,
+        )
+    )
+    return build_service_response(service, spec, lang)

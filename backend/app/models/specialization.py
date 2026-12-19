@@ -1,6 +1,6 @@
 from typing import Any
 
-from sqlalchemy import Boolean, ForeignKey, String, text
+from sqlalchemy import Boolean, ForeignKey, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -8,6 +8,9 @@ from app.db.base import Base
 
 class Specialization(Base):
     __tablename__ = "specializations"
+    __table_args__ = (
+        UniqueConstraint("id", "clinic_id", name="uq_specializations_id_clinic"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 

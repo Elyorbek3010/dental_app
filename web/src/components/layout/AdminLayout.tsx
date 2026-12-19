@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
+  BriefcaseMedical,
   Building2,
   History,
   LayoutDashboard,
@@ -136,6 +137,11 @@ export const AdminLayout: React.FC = () => {
       to: '/admin/specializations',
       label: t.adminNavSpecializations,
       icon: <Stethoscope className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/admin/services',
+      label: t.adminNavServices,
+      icon: <BriefcaseMedical className="h-4.5 w-4.5" />,
     },
     {
       to: '/admin/doctors',

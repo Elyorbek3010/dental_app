@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import type { ClinicService } from '../types/admin';
 import type {
   CheckInQRResponse,
   CompleteQueueTicketResponse,
@@ -19,6 +20,23 @@ export async function fetchReceptionTodayQueues(): Promise<ReceptionQueueOvervie
 
 export async function fetchSpecializations(clinicId: number): Promise<Specialization[]> {
   return apiClient<Specialization[]>(`/api/catalog/specializations?clinic_id=${clinicId}`, {
+    method: 'GET',
+  });
+}
+
+export async function fetchActiveServices(filters?: {
+  specializationId?: number;
+  q?: string;
+}): Promise<ClinicService[]> {
+  const params = new URLSearchParams();
+  if (filters?.specializationId) {
+    params.set('specialization_id', String(filters.specializationId));
+  }
+  if (filters?.q && filters.q.trim()) {
+    params.set('q', filters.q.trim());
+  }
+  const qs = params.toString();
+  return apiClient<ClinicService[]>(`/api/services${qs ? `?${qs}` : ''}`, {
     method: 'GET',
   });
 }
