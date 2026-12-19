@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from app.schemas.payment import CurrencyBalanceResponse
+
 # Permanent teeth (11-18, 21-28, 31-38, 41-48) and deciduous teeth (51-55, 61-65, 71-75, 81-85)
 VALID_FDI_TEETH: frozenset[str] = frozenset(
     {
@@ -142,6 +144,7 @@ class VisitDetailResponse(BaseModel):
     services_count: int = 0
     services_total: Decimal = Decimal("0.00")
     currency: str = "UZS"
+    financial_balances: list[CurrencyBalanceResponse] = Field(default_factory=list)
 
 
 class VisitListResponse(BaseModel):
@@ -184,6 +187,7 @@ class ClinicPatientSummary(BaseModel):
 class PatientCardResponse(BaseModel):
     patient: ClinicPatientSummary
     total_visits: int
+    financial_balances: list[CurrencyBalanceResponse] = Field(default_factory=list)
     visits: list[VisitDetailResponse]
 
 

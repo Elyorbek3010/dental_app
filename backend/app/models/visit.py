@@ -25,6 +25,7 @@ from app.db.base import Base
 class Visit(Base):
     __tablename__ = "visits"
     __table_args__ = (
+        UniqueConstraint("id", "clinic_id", name="uq_visits_id_clinic"),
         UniqueConstraint(
             "id",
             "clinic_id",
