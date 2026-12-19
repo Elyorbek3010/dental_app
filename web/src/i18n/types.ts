@@ -521,4 +521,40 @@ export interface TranslationDictionary {
   paymentReplacementLinkLabel: string;
   patientFinancialSummaryTitle: string;
   patientNoFinancialRecords: string;
+
+  // Financial & Department Reports (v2 Module 4)
+  adminNavFinancialReports: string;
+  reportsTitle: string;
+  reportsSubtitle: string;
+  reportsDateFromLabel: string;
+  reportsDateToLabel: string;
+  reportsDateRangeError: string;
+  reportsAllCurrencies: string;
+  reportsResetFilters: string;
+  reportsExportCsv: string;
+  reportsBasisNotice: string;
+  reportsTabOverview: string;
+  reportsTabDepartments: string;
+  reportsTabTopServices: string;
+  reportsTabDebtors: string;
+  reportsPeriodBilled: string;
+  reportsPeriodCollected: string;
+  reportsCurrentDebt: string;
+  reportsPaymentCount: string;
+  reportsAveragePayment: string;
+  reportsRefundVoidCount: string;
+  reportsVisitsBreakdown: string;
+  reportsPaymentMethodsTitle: string;
+  reportsGrossCollectedCol: string;
+  reportsAdjustmentsCol: string;
+  reportsNetCollectedCol: string;
+  reportsDepartmentEmpty: string;
+  reportsTopServicesSortBilled: string;
+  reportsTopServicesSortQuantity: string;
+  reportsTopServicesSortVisits: string;
+  reportsTopServicesEmpty: string;
+  reportsDebtorsEmpty: string;
+  reportsDebtorsSearchPlaceholder: string;
+  reportsUnpaidVisitsCol: string;
+  reportsLastPaymentCol: string;
 }

@@ -5,6 +5,7 @@ import {
   BriefcaseMedical,
   Building2,
   ClipboardList,
+  FileSpreadsheet,
   History,
   LayoutDashboard,
   LogOut,
@@ -174,6 +175,11 @@ export const AdminLayout: React.FC = () => {
       to: '/admin/doctor-history',
       label: t.adminNavDoctorHistory,
       icon: <History className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/admin/reports',
+      label: t.adminNavFinancialReports,
+      icon: <FileSpreadsheet className="h-4.5 w-4.5" />,
     },
   ];
 
