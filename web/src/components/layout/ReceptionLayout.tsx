@@ -3,11 +3,13 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Activity,
   BriefcaseMedical,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Menu,
   QrCode,
   RefreshCw,
+  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -64,6 +66,16 @@ export const ReceptionLayout: React.FC<ReceptionLayoutProps> = ({
       to: '/reception/services',
       label: t.receptionNavServices,
       icon: <BriefcaseMedical className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/reception/visits',
+      label: t.navVisits,
+      icon: <ClipboardList className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/reception/patients',
+      label: t.navPatients,
+      icon: <UserRound className="h-4.5 w-4.5" />,
     },
   ];
 

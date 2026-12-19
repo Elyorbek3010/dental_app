@@ -6,12 +6,15 @@ from app.models.queue_ticket import CheckInMethod, QueueTicket, TicketSource, Ti
 from app.models.service import Service
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.models.visit import Visit, VisitService
 
 __all__ = [
     "Clinic",
     "Specialization",
     "Doctor",
     "Service",
+    "Visit",
+    "VisitService",
     "Queue",
     "QueueTicket",
     "CheckInMethod",
