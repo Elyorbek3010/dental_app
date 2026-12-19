@@ -6,6 +6,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Numeric,
     String,
@@ -24,6 +25,12 @@ class Service(Base):
         CheckConstraint("price >= 0", name="ck_services_price_non_negative"),
         CheckConstraint("length(btrim(name)) > 0", name="ck_services_name_not_blank"),
         CheckConstraint("length(btrim(currency)) > 0", name="ck_services_currency_not_blank"),
+        ForeignKeyConstraint(
+            ["specialization_id", "clinic_id"],
+            ["specializations.id", "specializations.clinic_id"],
+            name="fk_services_specialization_clinic",
+            ondelete="RESTRICT",
+        ),
         Index("ix_services_clinic_active", "clinic_id", "is_active"),
         Index("ix_services_clinic_spec_active", "clinic_id", "specialization_id", "is_active"),
         Index(

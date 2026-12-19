@@ -2,7 +2,8 @@ from decimal import Decimal
 import unittest
 
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 
 from app.core.security import create_access_token
 from app.main import app
@@ -362,3 +363,56 @@ class ServicesAndPricingTest(unittest.TestCase):
         self.assertEqual(q.status_code, 201)
         t = self.client.post(f"/api/queues/{q.json()['id']}/join", headers=self.patient_h)
         self.assertEqual(t.status_code, 201)
+
+    def test_db_level_composite_fk_blocks_cross_clinic_specialization_insert(self) -> None:
+        # 1. Direct SQL bypassing API: Clinic 1 + Clinic 2's specialization must be rejected by PostgreSQL
+        with TestSessionLocal() as db:
+            with self.assertRaises(IntegrityError) as ctx:
+                db.execute(
+                    text(
+                        "INSERT INTO services (clinic_id, specialization_id, name, price, currency, is_active) "
+                        "VALUES (:clinic_id, :spec_id, :name, :price, 'UZS', true)"
+                    ),
+                    {
+                        "clinic_id": self.clinic1_id,
+                        "spec_id": self.spec2_id,
+                        "name": "Cross Clinic Raw SQL Service",
+                        "price": Decimal("100000.00"),
+                    },
+                )
+                db.commit()
+            db.rollback()
+            self.assertIn("fk_services_specialization_clinic", str(ctx.exception))
+
+        # 2. Direct SQLAlchemy ORM insert bypassing API must also be rejected by PostgreSQL
+        with TestSessionLocal() as db:
+            bad_service = Service(
+                clinic_id=self.clinic1_id,
+                specialization_id=self.spec2_id,
+                name="Cross Clinic ORM Service",
+                price=Decimal("100000.00"),
+                currency="UZS",
+                is_active=True,
+            )
+            db.add(bad_service)
+            with self.assertRaises(IntegrityError) as ctx:
+                db.commit()
+            db.rollback()
+            self.assertIn("fk_services_specialization_clinic", str(ctx.exception))
+
+        # 3. Valid same-clinic direct insert succeeds
+        with TestSessionLocal() as db:
+            valid_service = Service(
+                clinic_id=self.clinic1_id,
+                specialization_id=self.spec1a_id,
+                name="Valid Same Clinic Direct Service",
+                price=Decimal("125000.00"),
+                currency="UZS",
+                is_active=True,
+            )
+            db.add(valid_service)
+            db.commit()
+            db.refresh(valid_service)
+            self.assertIsNotNone(valid_service.id)
+            self.assertEqual(valid_service.clinic_id, self.clinic1_id)
+            self.assertEqual(valid_service.specialization_id, self.spec1a_id)
