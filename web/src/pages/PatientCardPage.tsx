@@ -9,6 +9,7 @@ import {
   Stethoscope,
   Ticket,
   UserRound,
+  Wallet,
 } from 'lucide-react';
 import { fetchDoctors } from '../api/reception';
 import { createVisitApi, getPatientCardApi } from '../api/visits';
@@ -190,6 +191,78 @@ export const PatientCardPage: React.FC = () => {
             {card.patient.last_visit_date || '—'}
           </div>
         </div>
+      </div>
+
+      {/* Currency-Separated Financial Summary */}
+      <div className="rounded-2xl border border-[#DCE9EE] bg-white p-5 shadow-2xs dark:border-[#253F5B] dark:bg-[#12243A] space-y-3">
+        <div className="flex items-center gap-2">
+          <Wallet className="h-4.5 w-4.5 text-[#0D9488]" />
+          <h2 className="text-base font-bold text-[#14283F] dark:text-[#F1F5F9]">
+            {t.patientFinancialSummaryTitle}
+          </h2>
+        </div>
+
+        {!card.financial_balances || card.financial_balances.length === 0 ? (
+          <p className="text-xs text-[#64748B] dark:text-[#A5B4C7]">
+            {t.patientNoFinancialRecords}
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {card.financial_balances.map((b) => (
+              <div
+                key={b.currency}
+                className="rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] p-4 dark:border-[#253F5B] dark:bg-[#0B1728]"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#64748B] dark:text-[#A5B4C7]">
+                    {b.currency}
+                  </span>
+                  <span
+                    className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                      b.payment_status === 'PAID'
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                        : b.payment_status === 'PARTIAL'
+                          ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+                          : 'bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300'
+                    }`}
+                  >
+                    {b.payment_status === 'PAID'
+                      ? t.paymentStatusPaid
+                      : b.payment_status === 'PARTIAL'
+                        ? t.paymentStatusPartial
+                        : t.paymentStatusUnpaid}
+                  </span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+                  <div>
+                    <div className="text-[#64748B] dark:text-[#A5B4C7]">{t.paymentBilledLabel}</div>
+                    <div className="mt-0.5 font-mono font-bold text-[#14283F] dark:text-[#F1F5F9]">
+                      {formatMoney(b.billed, b.currency)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#64748B] dark:text-[#A5B4C7]">{t.paymentPaidLabel}</div>
+                    <div className="mt-0.5 font-mono font-bold text-emerald-700 dark:text-emerald-300">
+                      {formatMoney(b.net_paid, b.currency)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[#64748B] dark:text-[#A5B4C7]">{t.paymentDebtLabel}</div>
+                    <div
+                      className={`mt-0.5 font-mono font-bold ${
+                        Number(b.outstanding_debt) > 0
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-[#14283F] dark:text-[#F1F5F9]'
+                      }`}
+                    >
+                      {formatMoney(b.outstanding_debt, b.currency)}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Chronological Visit History */}

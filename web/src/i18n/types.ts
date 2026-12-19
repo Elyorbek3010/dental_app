@@ -477,4 +477,48 @@ export interface TranslationDictionary {
   visitServiceVoidedSuccess: string;
   visitServiceVoidedBadge: string;
   visitVoidedByLabel: string;
+
+  // Payments & Debts (v2 Module 3)
+  paymentsSectionTitle: string;
+  paymentBilledLabel: string;
+  paymentPaidLabel: string;
+  paymentDebtLabel: string;
+  paymentStatusPaid: string;
+  paymentStatusPartial: string;
+  paymentStatusUnpaid: string;
+  paymentStatusNoCharges: string;
+  paymentRecordButton: string;
+  paymentRecordConfirmTitle: string;
+  paymentRecordConfirmMessage: string;
+  paymentAmountLabel: string;
+  paymentMethodLabel: string;
+  paymentMethodCash: string;
+  paymentMethodCard: string;
+  paymentMethodTransfer: string;
+  paymentReferenceLabel: string;
+  paymentReferencePlaceholder: string;
+  paymentReceivedByLabel: string;
+  paymentHistoryTitle: string;
+  paymentNoPaymentsYet: string;
+  paymentRecordedSuccess: string;
+  paymentAmountInvalidError: string;
+  paymentVoidButton: string;
+  paymentRefundButton: string;
+  paymentCorrectButton: string;
+  paymentVoidTitle: string;
+  paymentRefundTitle: string;
+  paymentCorrectTitle: string;
+  paymentReasonLabel: string;
+  paymentReasonRequiredError: string;
+  paymentVoidedSuccess: string;
+  paymentRefundedSuccess: string;
+  paymentCorrectedSuccess: string;
+  paymentBadgeActive: string;
+  paymentBadgePartiallyRefunded: string;
+  paymentBadgeRefunded: string;
+  paymentBadgeVoided: string;
+  paymentBadgeCorrected: string;
+  paymentReplacementLinkLabel: string;
+  patientFinancialSummaryTitle: string;
+  patientNoFinancialRecords: string;
 }

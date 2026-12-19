@@ -1,3 +1,5 @@
+import type { CurrencyBalance } from './payments';
+
 export interface VisitServiceLine {
   id: number;
   visit_id: number;
@@ -40,6 +42,7 @@ export interface VisitDetail {
   services_count: number;
   services_total: string | number;
   currency: string;
+  financial_balances?: CurrencyBalance[];
 }
 
 export interface VisitListResponse {
@@ -61,6 +64,7 @@ export interface ClinicPatientSummary {
 export interface PatientCardResponse {
   patient: ClinicPatientSummary;
   total_visits: number;
+  financial_balances?: CurrencyBalance[];
   visits: VisitDetail[];
 }
 

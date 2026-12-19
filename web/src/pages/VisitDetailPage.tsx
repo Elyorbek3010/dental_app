@@ -27,6 +27,7 @@ import { AlertBanner } from '../components/common/AlertBanner';
 import { AppButton } from '../components/common/AppButton';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { PageHeader } from '../components/common/PageHeader';
+import { VisitPaymentsSection } from '../components/payments/VisitPaymentsSection';
 
 export const VisitDetailPage: React.FC = () => {
   const { visitId } = useParams<{ visitId: string }>();
@@ -60,6 +61,7 @@ export const VisitDetailPage: React.FC = () => {
   const [voidReason, setVoidReason] = useState('');
   const [voidError, setVoidError] = useState<string | null>(null);
   const [isVoiding, setIsVoiding] = useState(false);
+  const [paymentsRefreshTick, setPaymentsRefreshTick] = useState(0);
 
   const loadVisit = useCallback(async () => {
     if (!Number.isFinite(numericVisitId) || numericVisitId <= 0) return;
@@ -153,6 +155,7 @@ export const VisitDetailPage: React.FC = () => {
       setToothNumber('');
       setSuccessMessage(t.visitServiceAddedSuccess);
       await loadVisit();
+      setPaymentsRefreshTick((n) => n + 1);
     } catch (err: unknown) {
       setServiceFormError(err instanceof Error ? err.message : t.errorGeneric);
     } finally {
@@ -176,6 +179,7 @@ export const VisitDetailPage: React.FC = () => {
       setVoidReason('');
       setSuccessMessage(t.visitServiceVoidedSuccess);
       await loadVisit();
+      setPaymentsRefreshTick((n) => n + 1);
     } catch (err: unknown) {
       setVoidError(err instanceof Error ? err.message : t.errorGeneric);
     } finally {
@@ -479,6 +483,15 @@ export const VisitDetailPage: React.FC = () => {
           </div>
         </form>
       </div>
+
+      {/* Payments & Debt Ledger */}
+      <VisitPaymentsSection
+        visitId={visit.id}
+        refreshSignal={paymentsRefreshTick}
+        onPaymentsChanged={() => {
+          loadVisit();
+        }}
+      />
 
       {/* Diagnosis & Notes Edit Form */}
       <form

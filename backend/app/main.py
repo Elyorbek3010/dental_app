@@ -8,6 +8,7 @@ from app.api.admin import router as admin_router
 from app.api.auth import router as auth_router
 from app.api.catalog import router as catalog_router
 from app.api.notifications import router as notifications_router
+from app.api.payments import payments_router
 from app.api.public import router as public_router
 from app.api.queues import router as queues_router
 from app.api.services import router as services_router
@@ -58,6 +59,7 @@ app.include_router(admin_router)
 app.include_router(services_router)
 app.include_router(visits_router)
 app.include_router(patients_router)
+app.include_router(payments_router)
 
 
 @app.get("/api/health")

@@ -18,6 +18,12 @@ from app.models.service import Service
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
 from app.models.visit import Visit, VisitService
+from app.services.payment_service import (
+    aggregate_patient_balances,
+    compute_currency_balances_for_visits,
+    ensure_visit_service_void_allowed,
+    lock_clinic_visit_for_update,
+)
 from app.schemas.visit import (
     ClinicPatientCreate,
     ClinicPatientSummary,
@@ -267,6 +273,11 @@ def _hydrate_visits(
     for line in all_lines:
         lines_by_visit.setdefault(line.visit_id, []).append(line)
 
+    clinic_id_for_balances = visits[0].clinic_id
+    balances_by_visit = compute_currency_balances_for_visits(
+        db, clinic_id_for_balances, visit_ids
+    )
+
     result: list[VisitDetailResponse] = []
     for v in visits:
         patient = patients_map.get(v.patient_id)
@@ -315,6 +326,7 @@ def _hydrate_visits(
                 services_count=len(active_lines),
                 services_total=services_total,
                 currency=currency,
+                financial_balances=balances_by_visit.get(v.id, []),
             )
         )
     return result
@@ -346,16 +358,16 @@ def _build_visit_service_response(
 
 
 def _ensure_void_allowed_for_visit(
-    _db: Session,
-    _visit: Visit,
-    _line: VisitService,
+    db: Session,
+    visit: Visit,
+    line: VisitService,
 ) -> None:
     """
-    Extension hook for Phase 3 (Payments & Debts):
-    When payments are introduced, this guard will verify that voiding `_line`
-    does not reduce `_visit`'s active billed total below already-collected payments.
+    Phase 2 <-> Phase 3 financial integrity guard:
+    Ensures voiding `line` does not reduce `visit`'s active billed total
+    below net collected payments for `line.currency`.
     """
-    return None
+    ensure_visit_service_void_allowed(db, visit, line)
 
 
 # =========================================================================
@@ -659,7 +671,7 @@ def void_visit_service(
     (service_name, unit_price, currency, quantity, total_price).
     """
     clinic_id = _get_staff_clinic_id(current_user)
-    visit = _get_clinic_visit_or_404(db, clinic_id, visit_id)
+    visit = lock_clinic_visit_for_update(db, clinic_id, visit_id)
     line = db.scalar(
         select(VisitService).where(
             VisitService.id == line_id,
@@ -854,5 +866,8 @@ def get_patient_card(
             last_visit_date=last_visit_date,
         ),
         total_visits=len(hydrated),
+        financial_balances=aggregate_patient_balances(
+            db, clinic_id, [v.id for v in visits]
+        ),
         visits=hydrated,
     )
