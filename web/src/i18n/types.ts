@@ -367,4 +367,37 @@ export interface TranslationDictionary {
   noShiftHistoryFound: string;
   shiftStartTimeCol: string;
   shiftEndTimeCol: string;
+
+  // Services & Pricing (v2 Module 1)
+  adminNavServices: string;
+  receptionNavServices: string;
+  adminServicesTitle: string;
+  adminServicesSubtitle: string;
+  receptionServicesTitle: string;
+  receptionServicesSubtitle: string;
+  serviceAddButton: string;
+  serviceEditTitle: string;
+  serviceCreateTitle: string;
+  serviceNameLabel: string;
+  serviceNamePlaceholder: string;
+  serviceDescriptionLabel: string;
+  serviceDescriptionPlaceholder: string;
+  servicePriceLabel: string;
+  serviceCurrencyLabel: string;
+  serviceDepartmentLabel: string;
+  serviceSearchPlaceholder: string;
+  serviceEmptyTitle: string;
+  serviceEmptySubtitle: string;
+  serviceNameRequiredError: string;
+  serviceDepartmentRequiredError: string;
+  servicePriceInvalidError: string;
+  serviceCreatedSuccess: string;
+  serviceUpdatedSuccess: string;
+  serviceActivatedSuccess: string;
+  serviceDeactivatedSuccess: string;
+  serviceDeactivateConfirmTitle: string;
+  serviceDeactivateConfirmMessage: string;
+  serviceActivateConfirmTitle: string;
+  serviceActivateConfirmMessage: string;
+  serviceReadOnlyNotice: string;
 }

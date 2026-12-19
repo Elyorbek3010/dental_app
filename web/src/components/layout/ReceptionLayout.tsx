@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   Activity,
+  BriefcaseMedical,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -58,6 +59,11 @@ export const ReceptionLayout: React.FC<ReceptionLayoutProps> = ({
       to: '/reception/manage',
       label: t.queueManagement,
       icon: <Users className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/reception/services',
+      label: t.receptionNavServices,
+      icon: <BriefcaseMedical className="h-4.5 w-4.5" />,
     },
   ];
 

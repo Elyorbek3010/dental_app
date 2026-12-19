@@ -560,7 +560,7 @@ class SmartCallModeTest(unittest.TestCase):
             text=True,
             check=True,
         )
-        self.assertIn("b3c4d5e6f7a8", cur.stdout)
+        self.assertIn("c4d5e6f7a8b9 (head)", cur.stdout)
 
     def test_11_automatic_manual_skip_called_advances_next_with_countdown_and_notifications(self):
         q = self.client.post(

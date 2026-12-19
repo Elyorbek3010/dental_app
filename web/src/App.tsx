@@ -8,11 +8,13 @@ import { ReceptionApp } from './pages/ReceptionApp';
 import { DashboardOverviewPage } from './pages/DashboardOverviewPage';
 import { TodayQueuesPage } from './pages/TodayQueuesPage';
 import { QueueManagementPage } from './pages/QueueManagementPage';
+import { ReceptionServicesPage } from './pages/ReceptionServicesPage';
 import { PublicDisplayPage } from './pages/PublicDisplayPage';
 
 import { AdminLayout } from './components/layout/AdminLayout';
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
 import { AdminSpecializationsPage } from './pages/admin/AdminSpecializationsPage';
+import { AdminServicesPage } from './pages/admin/AdminServicesPage';
 import { AdminDoctorsPage } from './pages/admin/AdminDoctorsPage';
 import { AdminReceptionistsPage } from './pages/admin/AdminReceptionistsPage';
 import { AdminAnalyticsPage } from './pages/admin/AdminAnalyticsPage';
@@ -43,6 +45,7 @@ function App() {
               <Route index element={<DashboardOverviewPage />} />
               <Route path="queues" element={<TodayQueuesPage />} />
               <Route path="manage" element={<QueueManagementPage />} />
+              <Route path="services" element={<ReceptionServicesPage />} />
             </Route>
 
             {/* Protected Admin Dashboard */}
@@ -56,6 +59,7 @@ function App() {
             >
               <Route index element={<AdminOverviewPage />} />
               <Route path="specializations" element={<AdminSpecializationsPage />} />
+              <Route path="services" element={<AdminServicesPage />} />
               <Route path="doctors" element={<AdminDoctorsPage />} />
               <Route path="receptionists" element={<AdminReceptionistsPage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />

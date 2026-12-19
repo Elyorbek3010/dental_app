@@ -10,6 +10,7 @@ from app.api.catalog import router as catalog_router
 from app.api.notifications import router as notifications_router
 from app.api.public import router as public_router
 from app.api.queues import router as queues_router
+from app.api.services import router as services_router
 from app.core.config import settings
 from app.core.rate_limit import limit_health_db
 from app.db.session import engine
@@ -53,6 +54,7 @@ app.include_router(queues_router)
 app.include_router(public_router)
 app.include_router(notifications_router)
 app.include_router(admin_router)
+app.include_router(services_router)
 
 
 @app.get("/api/health")

@@ -9,9 +9,12 @@ import type {
   AdminReceptionist,
   AdminReceptionistCreatePayload,
   AdminReceptionistUpdatePayload,
+  AdminServiceCreatePayload,
+  AdminServiceUpdatePayload,
   AdminSpecialization,
   AdminSpecializationCreatePayload,
   AdminSpecializationUpdatePayload,
+  ClinicService,
   ReportingPeriod,
 } from '../types/admin';
 
@@ -103,6 +106,61 @@ export async function updateAdminReceptionistApi(
   return apiClient<AdminReceptionist>(`/api/admin/receptionists/${id}`, {
     method: 'PATCH',
     body: JSON.stringify(payload),
+  });
+}
+
+// --- Services & Pricing ---
+export interface AdminServiceFilters {
+  specialization_id?: number;
+  is_active?: boolean;
+  q?: string;
+}
+
+export async function listAdminServicesApi(
+  filters: AdminServiceFilters = {}
+): Promise<ClinicService[]> {
+  const params = new URLSearchParams();
+  if (filters.specialization_id) {
+    params.set('specialization_id', String(filters.specialization_id));
+  }
+  if (filters.is_active !== undefined) {
+    params.set('is_active', String(filters.is_active));
+  }
+  if (filters.q && filters.q.trim()) {
+    params.set('q', filters.q.trim());
+  }
+  const qs = params.toString();
+  return apiClient<ClinicService[]>(`/api/admin/services${qs ? `?${qs}` : ''}`);
+}
+
+export async function createAdminServiceApi(
+  payload: AdminServiceCreatePayload
+): Promise<ClinicService> {
+  return apiClient<ClinicService>('/api/admin/services', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updateAdminServiceApi(
+  id: number,
+  payload: AdminServiceUpdatePayload
+): Promise<ClinicService> {
+  return apiClient<ClinicService>(`/api/admin/services/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function activateAdminServiceApi(id: number): Promise<ClinicService> {
+  return apiClient<ClinicService>(`/api/admin/services/${id}/activate`, {
+    method: 'PATCH',
+  });
+}
+
+export async function deactivateAdminServiceApi(id: number): Promise<ClinicService> {
+  return apiClient<ClinicService>(`/api/admin/services/${id}/deactivate`, {
+    method: 'PATCH',
   });
 }
 

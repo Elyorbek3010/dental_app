@@ -5,6 +5,41 @@ export interface AdminClinic {
   timezone?: string;
 }
 
+export interface ClinicService {
+  id: number;
+  clinic_id: number;
+  specialization_id: number;
+  name: string;
+  description: string | null;
+  price: string | number;
+  currency: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  specialization_name?: string | null;
+  specialization_name_uz?: string | null;
+  specialization_name_ru?: string | null;
+  specialization_name_en?: string | null;
+}
+
+export interface AdminServiceCreatePayload {
+  specialization_id: number;
+  name: string;
+  description?: string | null;
+  price: string;
+  currency?: string;
+  is_active?: boolean;
+}
+
+export interface AdminServiceUpdatePayload {
+  specialization_id?: number;
+  name?: string;
+  description?: string | null;
+  price?: string;
+  currency?: string;
+  is_active?: boolean;
+}
+
 export interface AdminSpecialization {
   id: number;
   clinic_id: number;
