@@ -16,8 +16,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 import os
-# Use ALEMBIC_DATABASE_URL if provided (e.g. for test DB migrations), else settings.DATABASE_URL.
-target_url = os.getenv("ALEMBIC_DATABASE_URL") or settings.DATABASE_URL
+# Use ALEMBIC_DATABASE_URL if provided (e.g. for test DB or direct Neon migrations), else settings.DATABASE_URL.
+target_url = os.getenv("ALEMBIC_DATABASE_URL") or settings.ALEMBIC_DATABASE_URL or settings.DATABASE_URL
 config.set_main_option("sqlalchemy.url", target_url)
 
 # Alembic will inspect our SQLAlchemy models through this metadata.

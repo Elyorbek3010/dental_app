@@ -2,9 +2,9 @@ name: Dental Queue CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, v2-clinic-management]
   push:
-    branches: [develop, feature/smart-call-auto-mode]
+    branches: [develop, v2-clinic-management, feature/smart-call-auto-mode]
 
 jobs:
   backend:
