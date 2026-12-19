@@ -48,6 +48,20 @@ class VisitServiceCreate(BaseModel):
         return _validate_tooth_number(v)
 
 
+class VisitServiceVoidRequest(BaseModel):
+    reason: str = Field(..., min_length=1, max_length=1000)
+
+    @field_validator("reason")
+    @classmethod
+    def check_reason(cls, v: str) -> str:
+        cleaned = v.strip()
+        if not cleaned:
+            raise ValueError("Void reason cannot be blank")
+        if len(cleaned) > 1000:
+            raise ValueError("Void reason must be at most 1000 characters")
+        return cleaned
+
+
 class VisitServiceResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -63,6 +77,11 @@ class VisitServiceResponse(BaseModel):
     total_price: Decimal
     tooth_number: str | None = None
     created_at: datetime
+    is_voided: bool = False
+    voided_at: datetime | None = None
+    voided_by_user_id: int | None = None
+    voided_by_name: str | None = None
+    void_reason: str | None = None
 
 
 class VisitCreate(BaseModel):

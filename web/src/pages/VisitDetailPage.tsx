@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  Ban,
   Calendar,
   ClipboardList,
   Info,
@@ -9,15 +10,14 @@ import {
   Save,
   Stethoscope,
   Ticket,
-  Trash2,
   UserRound,
 } from 'lucide-react';
 import { fetchActiveServices } from '../api/reception';
 import {
   addVisitServiceApi,
   getVisitDetailApi,
-  removeVisitServiceApi,
   updateVisitApi,
+  voidVisitServiceApi,
 } from '../api/visits';
 import { useI18n } from '../i18n/useI18n';
 import type { ClinicService } from '../types/admin';
@@ -25,7 +25,6 @@ import type { VisitDetail, VisitServiceLine } from '../types/visits';
 import { formatMoney, isValidFdiTooth } from '../utils/formatMoney';
 import { AlertBanner } from '../components/common/AlertBanner';
 import { AppButton } from '../components/common/AppButton';
-import { ConfirmModal } from '../components/common/ConfirmModal';
 import { LoadingSkeleton } from '../components/common/LoadingSkeleton';
 import { PageHeader } from '../components/common/PageHeader';
 
@@ -56,9 +55,11 @@ export const VisitDetailPage: React.FC = () => {
   const [serviceFormError, setServiceFormError] = useState<string | null>(null);
   const [isAddingService, setIsAddingService] = useState(false);
 
-  // Remove confirmation
-  const [removeTarget, setRemoveTarget] = useState<VisitServiceLine | null>(null);
-  const [isRemoving, setIsRemoving] = useState(false);
+  // Audited soft-void confirmation modal
+  const [voidTarget, setVoidTarget] = useState<VisitServiceLine | null>(null);
+  const [voidReason, setVoidReason] = useState('');
+  const [voidError, setVoidError] = useState<string | null>(null);
+  const [isVoiding, setIsVoiding] = useState(false);
 
   const loadVisit = useCallback(async () => {
     if (!Number.isFinite(numericVisitId) || numericVisitId <= 0) return;
@@ -159,19 +160,26 @@ export const VisitDetailPage: React.FC = () => {
     }
   };
 
-  const handleConfirmRemove = async () => {
-    if (!visit || !removeTarget) return;
-    setIsRemoving(true);
+  const handleConfirmVoid = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!visit || !voidTarget) return;
+    const trimmedReason = voidReason.trim();
+    if (!trimmedReason) {
+      setVoidError(t.visitVoidReasonRequiredError);
+      return;
+    }
+    setIsVoiding(true);
+    setVoidError(null);
     try {
-      await removeVisitServiceApi(visit.id, removeTarget.id);
-      setRemoveTarget(null);
-      setSuccessMessage(t.visitServiceRemovedSuccess);
+      await voidVisitServiceApi(visit.id, voidTarget.id, { reason: trimmedReason });
+      setVoidTarget(null);
+      setVoidReason('');
+      setSuccessMessage(t.visitServiceVoidedSuccess);
       await loadVisit();
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : t.errorGeneric);
-      setRemoveTarget(null);
+      setVoidError(err instanceof Error ? err.message : t.errorGeneric);
     } finally {
-      setIsRemoving(false);
+      setIsVoiding(false);
     }
   };
 
@@ -317,31 +325,79 @@ export const VisitDetailPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-[#DCE9EE] dark:divide-[#253F5B]">
                 {visit.services.map((line) => (
-                  <tr key={line.id}>
-                    <td className="px-3 py-3 font-semibold text-[#14283F] dark:text-[#F1F5F9]">
-                      {line.service_name}
+                  <tr
+                    key={line.id}
+                    className={line.is_voided ? 'bg-rose-50/40 dark:bg-rose-950/15' : undefined}
+                  >
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`font-semibold ${
+                            line.is_voided
+                              ? 'line-through text-[#64748B] dark:text-[#94A3B8]'
+                              : 'text-[#14283F] dark:text-[#F1F5F9]'
+                          }`}
+                        >
+                          {line.service_name}
+                        </span>
+                        {line.is_voided && (
+                          <span className="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                            {t.visitServiceVoidedBadge}
+                          </span>
+                        )}
+                      </div>
+                      {line.is_voided && (
+                        <div className="mt-1 text-xs text-rose-700/90 dark:text-rose-300/90">
+                          {line.void_reason}
+                          {' · '}
+                          {t.visitVoidedByLabel}: {line.voided_by_name || `#${line.voided_by_user_id}`}
+                          {line.voided_at
+                            ? ` (${new Date(line.voided_at).toLocaleString()})`
+                            : ''}
+                        </div>
+                      )}
                     </td>
                     <td className="px-3 py-3 text-xs font-mono text-[#64748B] dark:text-[#A5B4C7]">
                       {line.tooth_number || '—'}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono tabular-nums text-[#14283F] dark:text-[#E2E8F0]">
+                    <td
+                      className={`px-3 py-3 text-right font-mono tabular-nums ${
+                        line.is_voided
+                          ? 'line-through text-[#64748B] dark:text-[#94A3B8]'
+                          : 'text-[#14283F] dark:text-[#E2E8F0]'
+                      }`}
+                    >
                       {formatMoney(line.unit_price, line.currency)}
                     </td>
                     <td className="px-3 py-3 text-right font-mono tabular-nums text-[#14283F] dark:text-[#E2E8F0]">
                       {line.quantity}
                     </td>
-                    <td className="px-3 py-3 text-right font-mono font-bold tabular-nums text-[#14283F] dark:text-[#F1F5F9]">
+                    <td
+                      className={`px-3 py-3 text-right font-mono font-bold tabular-nums ${
+                        line.is_voided
+                          ? 'line-through text-[#64748B] dark:text-[#94A3B8]'
+                          : 'text-[#14283F] dark:text-[#F1F5F9]'
+                      }`}
+                    >
                       {formatMoney(line.total_price, line.currency)}
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setRemoveTarget(line)}
-                        aria-label={t.visitRemoveServiceTitle}
-                        className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {!line.is_voided ? (
+                        <AppButton
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            setVoidTarget(line);
+                            setVoidReason('');
+                            setVoidError(null);
+                          }}
+                          icon={<Ban className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />}
+                        >
+                          {t.visitVoidServiceButton}
+                        </AppButton>
+                      ) : (
+                        <span className="text-xs text-[#94A3B8]">—</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -483,19 +539,52 @@ export const VisitDetailPage: React.FC = () => {
         </div>
       </form>
 
-      <ConfirmModal
-        isOpen={removeTarget !== null}
-        title={t.visitRemoveServiceTitle}
-        message={
-          removeTarget ? `${removeTarget.service_name}: ${t.visitRemoveServiceMessage}` : ''
-        }
-        confirmLabel={t.confirm}
-        cancelLabel={t.cancel}
-        isDestructive={true}
-        isLoading={isRemoving}
-        onConfirm={handleConfirmRemove}
-        onCancel={() => setRemoveTarget(null)}
-      />
+      {voidTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-2xl border border-[#DCE9EE] bg-white p-6 shadow-xl dark:border-[#253F5B] dark:bg-[#12243A]">
+            <h2 className="text-lg font-bold text-[#14283F] dark:text-[#F1F5F9]">
+              {t.visitVoidServiceTitle}
+            </h2>
+            <p className="mt-1.5 text-xs text-[#64748B] dark:text-[#A5B4C7]">
+              {voidTarget.service_name} — {t.visitVoidServiceMessage}
+            </p>
+            {voidError && (
+              <div className="mt-3">
+                <AlertBanner type="error" message={voidError} onClose={() => setVoidError(null)} />
+              </div>
+            )}
+            <form onSubmit={handleConfirmVoid} className="mt-4 space-y-4">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#14283F] dark:text-[#E2E8F0]">
+                  {t.visitVoidReasonLabel} *
+                </label>
+                <textarea
+                  value={voidReason}
+                  onChange={(e) => setVoidReason(e.target.value)}
+                  placeholder={t.visitVoidReasonPlaceholder}
+                  rows={3}
+                  maxLength={1000}
+                  required
+                  className="w-full rounded-xl border border-[#DCE9EE] bg-[#F5FAFB] px-3 py-2.5 text-sm text-[#14283F] placeholder-[#64748B] focus:border-[#0D9488] focus:bg-white focus:outline-hidden dark:border-[#253F5B] dark:bg-[#0B1728] dark:text-[#F1F5F9]"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <AppButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setVoidTarget(null)}
+                  disabled={isVoiding}
+                >
+                  {t.cancel}
+                </AppButton>
+                <AppButton type="submit" variant="danger" size="sm" loading={isVoiding}>
+                  {t.visitVoidServiceButton}
+                </AppButton>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

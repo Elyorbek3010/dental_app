@@ -2,6 +2,7 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -141,6 +142,13 @@ class VisitService(Base):
             "length(btrim(currency)) > 0",
             name="ck_visit_services_currency_not_blank",
         ),
+        CheckConstraint(
+            "(is_voided = false AND voided_at IS NULL AND voided_by_user_id IS NULL AND void_reason IS NULL) "
+            "OR "
+            "(is_voided = true AND voided_at IS NOT NULL AND voided_by_user_id IS NOT NULL "
+            "AND void_reason IS NOT NULL AND length(btrim(void_reason)) > 0)",
+            name="ck_visit_services_void_metadata_consistency",
+        ),
         ForeignKeyConstraint(
             ["visit_id", "clinic_id", "specialization_id"],
             ["visits.id", "visits.clinic_id", "visits.specialization_id"],
@@ -154,6 +162,7 @@ class VisitService(Base):
             ondelete="RESTRICT",
         ),
         Index("ix_visit_services_visit_id", "visit_id"),
+        Index("ix_visit_services_visit_active", "visit_id", "is_voided"),
         Index("ix_visit_services_clinic_id", "clinic_id"),
         Index("ix_visit_services_service_id", "service_id"),
     )
@@ -219,4 +228,33 @@ class VisitService(Base):
         DateTime(timezone=True),
         nullable=False,
         server_default=func.now(),
+    )
+
+    is_voided: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default=text("false"),
+    )
+
+    voided_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+        default=None,
+    )
+
+    voided_by_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "users.id",
+            name="fk_visit_services_voided_by_user",
+            ondelete="RESTRICT",
+        ),
+        nullable=True,
+        default=None,
+    )
+
+    void_reason: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+        default=None,
     )

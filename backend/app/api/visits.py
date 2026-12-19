@@ -3,7 +3,7 @@ from decimal import Decimal
 import secrets
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import exists, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -28,6 +28,7 @@ from app.schemas.visit import (
     VisitListResponse,
     VisitServiceCreate,
     VisitServiceResponse,
+    VisitServiceVoidRequest,
     VisitUpdate,
 )
 
@@ -63,13 +64,47 @@ def _clinic_today(db: Session, clinic_id: int) -> date:
     return datetime.now(timezone.utc).astimezone(tz).date()
 
 
-def _get_clinic_patient_or_404(db: Session, clinic_id: int, patient_id: int) -> User:
+def _has_clinic_patient_association(db: Session, clinic_id: int, patient_id: int) -> bool:
+    """
+    Returns True if the patient has at least one Visit or QueueTicket
+    belonging to `clinic_id`.
+    """
+    has_visit = db.scalar(
+        select(Visit.id).where(
+            Visit.clinic_id == clinic_id,
+            Visit.patient_id == patient_id,
+        ).limit(1)
+    )
+    if has_visit is not None:
+        return True
+
+    has_ticket = db.scalar(
+        select(QueueTicket.id)
+        .join(Queue, QueueTicket.queue_id == Queue.id)
+        .join(Doctor, Queue.doctor_id == Doctor.id)
+        .where(
+            Doctor.clinic_id == clinic_id,
+            QueueTicket.patient_id == patient_id,
+        )
+        .limit(1)
+    )
+    return has_ticket is not None
+
+
+def _get_clinic_patient_or_404(
+    db: Session,
+    clinic_id: int,
+    patient_id: int,
+    *,
+    require_clinic_association: bool = False,
+) -> User:
     """
     Resolves a PATIENT user accessible to `clinic_id`.
-    - Rejects non-patient users.
-    - Rejects any patient assigned to a different clinic (`patient.clinic_id != clinic_id`).
-    - Allows clinic-owned patients (`patient.clinic_id == clinic_id`) and mobile self-registered
-      patients (`patient.clinic_id IS NULL`) without leaking other clinics' records.
+    - Rejects non-patient users (404).
+    - Rejects any patient assigned to a different clinic (`patient.clinic_id != clinic_id`) (404).
+    - For mobile self-registered patients (`patient.clinic_id IS NULL`):
+      when `require_clinic_association=True` (e.g. Patient Card), requires at least one
+      Visit or QueueTicket in `clinic_id`, preventing sequential ID enumeration across clinics.
     """
     patient = db.scalar(
         select(User).where(
@@ -83,6 +118,15 @@ def _get_clinic_patient_or_404(db: Session, clinic_id: int, patient_id: int) -> 
             detail="Patient not found",
         )
     if patient.clinic_id is not None and patient.clinic_id != clinic_id:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Patient not found in this clinic",
+        )
+    if (
+        patient.clinic_id is None
+        and require_clinic_association
+        and not _has_clinic_patient_association(db, clinic_id, patient.id)
+    ):
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Patient not found in this clinic",
@@ -213,6 +257,13 @@ def _hydrate_visits(
         .where(VisitService.visit_id.in_(visit_ids))
         .order_by(VisitService.created_at.asc(), VisitService.id.asc())
     ).all()
+    voided_by_ids = {line.voided_by_user_id for line in all_lines if line.voided_by_user_id is not None}
+    voiders_map: dict[int, User] = {}
+    if voided_by_ids:
+        voiders_map = {
+            u.id: u
+            for u in db.scalars(select(User).where(User.id.in_(voided_by_ids))).all()
+        }
     for line in all_lines:
         lines_by_visit.setdefault(line.visit_id, []).append(line)
 
@@ -223,12 +274,23 @@ def _hydrate_visits(
         spec = specs_map.get(v.specialization_id)
         ticket = tickets_map.get(v.queue_ticket_id) if v.queue_ticket_id else None
         lines = lines_by_visit.get(v.id, [])
+        active_lines = [line for line in lines if not line.is_voided]
 
         services_total = sum(
-            (Decimal(line.total_price) for line in lines),
+            (Decimal(line.total_price) for line in active_lines),
             Decimal("0.00"),
         ).quantize(Decimal("0.01"))
-        currency = lines[0].currency if lines else "UZS"
+        currency = active_lines[0].currency if active_lines else (lines[0].currency if lines else "UZS")
+
+        serialized_lines = [
+            _build_visit_service_response(
+                line,
+                voiders_map.get(line.voided_by_user_id).full_name
+                if line.voided_by_user_id and line.voided_by_user_id in voiders_map
+                else None,
+            )
+            for line in lines
+        ]
 
         result.append(
             VisitDetailResponse(
@@ -249,13 +311,51 @@ def _hydrate_visits(
                 created_by_user_id=v.created_by_user_id,
                 created_at=v.created_at,
                 updated_at=v.updated_at,
-                services=[VisitServiceResponse.model_validate(line) for line in lines],
-                services_count=len(lines),
+                services=serialized_lines,
+                services_count=len(active_lines),
                 services_total=services_total,
                 currency=currency,
             )
         )
     return result
+
+
+def _build_visit_service_response(
+    line: VisitService,
+    voided_by_name: str | None = None,
+) -> VisitServiceResponse:
+    return VisitServiceResponse(
+        id=line.id,
+        visit_id=line.visit_id,
+        clinic_id=line.clinic_id,
+        specialization_id=line.specialization_id,
+        service_id=line.service_id,
+        service_name=line.service_name,
+        unit_price=line.unit_price,
+        currency=line.currency,
+        quantity=line.quantity,
+        total_price=line.total_price,
+        tooth_number=line.tooth_number,
+        created_at=line.created_at,
+        is_voided=line.is_voided,
+        voided_at=line.voided_at,
+        voided_by_user_id=line.voided_by_user_id,
+        voided_by_name=voided_by_name,
+        void_reason=line.void_reason,
+    )
+
+
+def _ensure_void_allowed_for_visit(
+    _db: Session,
+    _visit: Visit,
+    _line: VisitService,
+) -> None:
+    """
+    Extension hook for Phase 3 (Payments & Debts):
+    When payments are introduced, this guard will verify that voiding `_line`
+    does not reduce `_visit`'s active billed total below already-collected payments.
+    """
+    return None
 
 
 # =========================================================================
@@ -494,15 +594,32 @@ def list_visit_services(
 ) -> list[VisitServiceResponse]:
     clinic_id = _get_staff_clinic_id(current_user)
     visit = _get_clinic_visit_or_404(db, clinic_id, visit_id)
-    lines = db.scalars(
-        select(VisitService)
-        .where(
-            VisitService.visit_id == visit.id,
-            VisitService.clinic_id == clinic_id,
+    lines = list(
+        db.scalars(
+            select(VisitService)
+            .where(
+                VisitService.visit_id == visit.id,
+                VisitService.clinic_id == clinic_id,
+            )
+            .order_by(VisitService.created_at.asc(), VisitService.id.asc())
+        ).all()
+    )
+    voided_by_ids = {line.voided_by_user_id for line in lines if line.voided_by_user_id is not None}
+    voiders_map: dict[int, User] = {}
+    if voided_by_ids:
+        voiders_map = {
+            u.id: u
+            for u in db.scalars(select(User).where(User.id.in_(voided_by_ids))).all()
+        }
+    return [
+        _build_visit_service_response(
+            line,
+            voiders_map[line.voided_by_user_id].full_name
+            if line.voided_by_user_id and line.voided_by_user_id in voiders_map
+            else None,
         )
-        .order_by(VisitService.created_at.asc(), VisitService.id.asc())
-    ).all()
-    return [VisitServiceResponse.model_validate(line) for line in lines]
+        for line in lines
+    ]
 
 
 @visits_router.post(
@@ -522,19 +639,25 @@ def add_visit_service(
     db.add(line)
     db.commit()
     db.refresh(line)
-    return VisitServiceResponse.model_validate(line)
+    return _build_visit_service_response(line)
 
 
-@visits_router.delete(
-    "/{visit_id}/services/{line_id}",
-    status_code=status.HTTP_204_NO_CONTENT,
+@visits_router.patch(
+    "/{visit_id}/services/{line_id}/void",
+    response_model=VisitServiceResponse,
 )
-def remove_visit_service(
+def void_visit_service(
     visit_id: int,
     line_id: int,
+    payload: VisitServiceVoidRequest,
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles(UserRole.RECEPTIONIST, UserRole.ADMIN)),
-) -> Response:
+) -> VisitServiceResponse:
+    """
+    Audited soft-void of a performed service line.
+    Never physically deletes the record and never alters its historical snapshot
+    (service_name, unit_price, currency, quantity, total_price).
+    """
     clinic_id = _get_staff_clinic_id(current_user)
     visit = _get_clinic_visit_or_404(db, clinic_id, visit_id)
     line = db.scalar(
@@ -549,9 +672,22 @@ def remove_visit_service(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Performed service line not found",
         )
-    db.delete(line)
+    if line.is_voided:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Performed service line is already voided",
+        )
+
+    _ensure_void_allowed_for_visit(db, visit, line)
+
+    line.is_voided = True
+    line.voided_at = datetime.now(timezone.utc)
+    line.voided_by_user_id = current_user.id
+    line.void_reason = payload.reason
+
     db.commit()
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+    db.refresh(line)
+    return _build_visit_service_response(line, voided_by_name=current_user.full_name)
 
 
 # =========================================================================
@@ -688,7 +824,12 @@ def get_patient_card(
     (newest first) with historical performed service snapshots.
     """
     clinic_id = _get_staff_clinic_id(current_user)
-    patient = _get_clinic_patient_or_404(db, clinic_id, patient_id)
+    patient = _get_clinic_patient_or_404(
+        db,
+        clinic_id,
+        patient_id,
+        require_clinic_association=True,
+    )
 
     visits = list(
         db.scalars(

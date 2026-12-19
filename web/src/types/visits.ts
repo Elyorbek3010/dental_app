@@ -11,6 +11,11 @@ export interface VisitServiceLine {
   total_price: string | number;
   tooth_number: string | null;
   created_at: string;
+  is_voided: boolean;
+  voided_at: string | null;
+  voided_by_user_id: number | null;
+  voided_by_name: string | null;
+  void_reason: string | null;
 }
 
 export interface VisitDetail {
@@ -77,6 +82,10 @@ export interface AddVisitServicePayload {
   service_id: number;
   quantity: number;
   tooth_number?: string | null;
+}
+
+export interface VoidVisitServicePayload {
+  reason: string;
 }
 
 export interface CreateVisitPayload {

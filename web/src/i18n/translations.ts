@@ -466,6 +466,15 @@ export const uzTranslations: TranslationDictionary = {
   visitServiceRequiredError: 'Xizmatni tanlang',
   visitPaginationPrev: 'Oldingi',
   visitPaginationNext: 'Keyingi',
+  visitVoidServiceButton: 'Bekor qilish',
+  visitVoidServiceTitle: 'Xizmat qatorini bekor qilish (audit)',
+  visitVoidServiceMessage: 'Xizmat oʻchirilmaydi — tarixda bekor qilingan sifatida saqlanadi va jami summadan chiqariladi.',
+  visitVoidReasonLabel: 'Bekor qilish sababi',
+  visitVoidReasonPlaceholder: 'Masalan: Notoʻgʻri xizmat tanlangan...',
+  visitVoidReasonRequiredError: 'Bekor qilish sababini kiriting',
+  visitServiceVoidedSuccess: 'Xizmat qatori bekor qilindi (tarix saqlandi)',
+  visitServiceVoidedBadge: 'Bekor qilingan',
+  visitVoidedByLabel: 'Bekor qildi',
 };
 
 export const ruTranslations: TranslationDictionary = {
@@ -934,6 +943,15 @@ export const ruTranslations: TranslationDictionary = {
   visitServiceRequiredError: 'Выберите услугу',
   visitPaginationPrev: 'Назад',
   visitPaginationNext: 'Далее',
+  visitVoidServiceButton: 'Аннулировать',
+  visitVoidServiceTitle: 'Аннулировать услугу (аудит)',
+  visitVoidServiceMessage: 'Запись не удаляется — она сохранится в истории со статусом «Аннулировано» и будет исключена из суммы.',
+  visitVoidReasonLabel: 'Причина аннулирования',
+  visitVoidReasonPlaceholder: 'Например: Ошибочно добавлена неверная услуга...',
+  visitVoidReasonRequiredError: 'Укажите причину аннулирования',
+  visitServiceVoidedSuccess: 'Услуга аннулирована (запись сохранена в истории)',
+  visitServiceVoidedBadge: 'Аннулировано',
+  visitVoidedByLabel: 'Аннулировал',
 };
 
 export const enTranslations: TranslationDictionary = {
@@ -1402,6 +1420,15 @@ export const enTranslations: TranslationDictionary = {
   visitServiceRequiredError: 'Please select a service',
   visitPaginationPrev: 'Previous',
   visitPaginationNext: 'Next',
+  visitVoidServiceButton: 'Void',
+  visitVoidServiceTitle: 'Void Performed Service (Audited)',
+  visitVoidServiceMessage: 'The record is never deleted — it remains in visit history as voided and is excluded from the active total.',
+  visitVoidReasonLabel: 'Void Reason',
+  visitVoidReasonPlaceholder: 'e.g. Entered wrong service by mistake...',
+  visitVoidReasonRequiredError: 'Please enter a void reason',
+  visitServiceVoidedSuccess: 'Performed service voided (audit record preserved)',
+  visitServiceVoidedBadge: 'Voided',
+  visitVoidedByLabel: 'Voided by',
 };
 
 export const translations: Record<Language, TranslationDictionary> = {

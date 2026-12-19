@@ -3,7 +3,7 @@ from decimal import Decimal
 import unittest
 
 from fastapi.testclient import TestClient
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.core.security import create_access_token
@@ -455,7 +455,7 @@ class VisitsAndPatientCardTest(unittest.TestCase):
             403,
         )
 
-    def test_fdi_tooth_validation_and_service_line_removal(self) -> None:
+    def test_fdi_tooth_validation_and_physical_delete_disabled(self) -> None:
         v = self.client.post(
             "/api/visits",
             json={"patient_id": self.patient_c1_id, "doctor_id": self.doc1_therapy_id},
@@ -475,11 +475,14 @@ class VisitsAndPatientCardTest(unittest.TestCase):
             )
             self.assertEqual(res.status_code, 201, f"Expected valid tooth {valid_tooth}: {res.text}")
             line_id = res.json()["id"]
+            # Physical DELETE endpoint must not exist (404/405) and row remains persisted
             del_res = self.client.delete(
                 f"/api/visits/{v['id']}/services/{line_id}",
                 headers=self.rec1_h,
             )
-            self.assertEqual(del_res.status_code, 204)
+            self.assertIn(del_res.status_code, (404, 405))
+            with TestSessionLocal() as db:
+                self.assertIsNotNone(db.scalar(select(VisitService).where(VisitService.id == line_id)))
 
         # Invalid FDI codes rejected (422)
         for bad_tooth in ("19", "29", "56", "99", "ABC", "0"):
@@ -493,6 +496,188 @@ class VisitsAndPatientCardTest(unittest.TestCase):
                 headers=self.rec1_h,
             )
             self.assertEqual(res.status_code, 422, f"Expected 422 for tooth {bad_tooth}")
+
+    def test_audited_soft_void_preserves_history_and_excludes_from_totals(self) -> None:
+        v_res = self.client.post(
+            "/api/visits",
+            json={
+                "patient_id": self.patient_c1_id,
+                "doctor_id": self.doc1_therapy_id,
+                "services": [
+                    {"service_id": self.svc1_therapy_id, "quantity": 1, "tooth_number": "16"},
+                    {"service_id": self.svc1_therapy_id, "quantity": 2, "tooth_number": "26"},
+                ],
+            },
+            headers=self.rec1_h,
+        )
+        self.assertEqual(v_res.status_code, 201)
+        visit = v_res.json()
+        line1, line2 = visit["services"][0], visit["services"][1]
+
+        # Active service lines default to is_voided = False with null void metadata
+        self.assertFalse(line1["is_voided"])
+        self.assertIsNone(line1["voided_at"])
+        self.assertIsNone(line1["voided_by_user_id"])
+        self.assertIsNone(line1["void_reason"])
+        self.assertEqual(visit["services_count"], 2)
+        self.assertEqual(Decimal(str(visit["services_total"])), Decimal("450001.50"))
+
+        # Blank reason rejected (422)
+        blank_res = self.client.patch(
+            f"/api/visits/{visit['id']}/services/{line2['id']}/void",
+            json={"reason": "   "},
+            headers=self.rec1_h,
+        )
+        self.assertEqual(blank_res.status_code, 422)
+
+        # Cross-clinic void attempt rejected (404)
+        cross_res = self.client.patch(
+            f"/api/visits/{visit['id']}/services/{line2['id']}/void",
+            json={"reason": "Unauthorized clinic attempt"},
+            headers=self.rec2_h,
+        )
+        self.assertEqual(cross_res.status_code, 404)
+
+        # Valid void request records reason, UTC timestamp, and staff user without mutating snapshot
+        void_res = self.client.patch(
+            f"/api/visits/{visit['id']}/services/{line2['id']}/void",
+            json={"reason": "Added duplicate tooth by mistake"},
+            headers=self.rec1_h,
+        )
+        self.assertEqual(void_res.status_code, 200, void_res.text)
+        voided = void_res.json()
+        self.assertTrue(voided["is_voided"])
+        self.assertIsNotNone(voided["voided_at"])
+        self.assertEqual(voided["voided_by_user_id"], self.rec1.id)
+        self.assertEqual(voided["voided_by_name"], "Reception One")
+        self.assertEqual(voided["void_reason"], "Added duplicate tooth by mistake")
+        # Historical snapshot unchanged
+        self.assertEqual(voided["service_name"], "Dental Cleaning")
+        self.assertEqual(Decimal(str(voided["unit_price"])), Decimal("150000.50"))
+        self.assertEqual(voided["currency"], "UZS")
+        self.assertEqual(Decimal(str(voided["total_price"])), Decimal("300001.00"))
+
+        # Already-voided line cannot be voided again (409)
+        dup_void = self.client.patch(
+            f"/api/visits/{visit['id']}/services/{line2['id']}/void",
+            json={"reason": "Second attempt"},
+            headers=self.admin1_h,
+        )
+        self.assertEqual(dup_void.status_code, 409)
+
+        # Row remains persisted in PostgreSQL
+        with TestSessionLocal() as db:
+            db_line = db.scalar(select(VisitService).where(VisitService.id == line2["id"]))
+            self.assertIsNotNone(db_line)
+            self.assertTrue(db_line.is_voided)
+            self.assertEqual(db_line.void_reason, "Added duplicate tooth by mistake")
+
+        # Patient Card & Visit Detail keep voided row visible but exclude it from active totals
+        card = self.client.get(
+            f"/api/patients/{self.patient_c1_id}/card",
+            headers=self.rec1_h,
+        ).json()
+        card_visit = card["visits"][0]
+        self.assertEqual(len(card_visit["services"]), 2)
+        self.assertEqual(card_visit["services_count"], 1)
+        self.assertEqual(Decimal(str(card_visit["services_total"])), Decimal("150000.50"))
+        self.assertTrue(card_visit["services"][1]["is_voided"])
+        self.assertEqual(card_visit["services"][1]["voided_by_name"], "Reception One")
+
+        # DB check constraint rejects inconsistent void metadata via direct SQL
+        with TestSessionLocal() as db:
+            with self.assertRaises(IntegrityError) as ctx:
+                db.execute(
+                    text(
+                        "UPDATE visit_services SET is_voided = true, void_reason = NULL "
+                        "WHERE id = :line_id"
+                    ),
+                    {"line_id": line1["id"]},
+                )
+                db.commit()
+            db.rollback()
+            self.assertIn("ck_visit_services_void_metadata_consistency", str(ctx.exception))
+
+    def test_patient_card_privacy_for_clinic_scoped_and_mobile_patients(self) -> None:
+        # 1. Clinic-scoped patient from same clinic: allowed
+        self.assertEqual(
+            self.client.get(
+                f"/api/patients/{self.patient_c1_id}/card",
+                headers=self.rec1_h,
+            ).status_code,
+            200,
+        )
+
+        # 2. Clinic-scoped patient from another clinic: 404
+        self.assertEqual(
+            self.client.get(
+                f"/api/patients/{self.patient_c2_id}/card",
+                headers=self.rec1_h,
+            ).status_code,
+            404,
+        )
+
+        # 3. Unassociated mobile patient (clinic_id=NULL, no local Visit or QueueTicket): 404
+        self.assertEqual(
+            self.client.get(
+                f"/api/patients/{self.patient_mobile_id}/card",
+                headers=self.rec1_h,
+            ).status_code,
+            404,
+        )
+        self.assertEqual(
+            self.client.get(
+                f"/api/patients/{self.patient_mobile_id}/card",
+                headers=self.rec2_h,
+            ).status_code,
+            404,
+        )
+
+        # 4. Mobile patient joins a queue in Clinic 1 -> Clinic 1 allowed; Clinic 2 still 404
+        q1 = self.client.post(
+            "/api/queues/open",
+            json={"doctor_id": self.doc1_therapy_id},
+            headers=self.rec1_h,
+        ).json()
+        self.assertEqual(
+            self.client.post(
+                f"/api/queues/{q1['id']}/join",
+                headers=self.patient_h,
+            ).status_code,
+            201,
+        )
+        c1_after_ticket = self.client.get(
+            f"/api/patients/{self.patient_mobile_id}/card",
+            headers=self.rec1_h,
+        )
+        self.assertEqual(c1_after_ticket.status_code, 200)
+        self.assertEqual(c1_after_ticket.json()["total_visits"], 0)
+        self.assertEqual(
+            self.client.get(
+                f"/api/patients/{self.patient_mobile_id}/card",
+                headers=self.rec2_h,
+            ).status_code,
+            404,
+        )
+
+        # 5. Mobile patient has a Visit in Clinic 2 -> Clinic 2 allowed, seeing ONLY Clinic 2 visits
+        v2 = self.client.post(
+            "/api/visits",
+            json={"patient_id": self.patient_mobile_id, "doctor_id": self.doc2_surgery_id},
+            headers=self.rec2_h,
+        ).json()
+        c2_card = self.client.get(
+            f"/api/patients/{self.patient_mobile_id}/card",
+            headers=self.rec2_h,
+        )
+        self.assertEqual(c2_card.status_code, 200)
+        self.assertEqual([v["id"] for v in c2_card.json()["visits"]], [v2["id"]])
+        # Clinic 1 still cannot see Clinic 2's visit
+        c1_card = self.client.get(
+            f"/api/patients/{self.patient_mobile_id}/card",
+            headers=self.rec1_h,
+        ).json()
+        self.assertEqual(c1_card["visits"], [])
 
     def test_db_level_composite_fks_block_cross_clinic_and_cross_dept_writes(self) -> None:
         # 1. Direct SQL insert into visits with mismatched doctor clinic must fail via fk_visits_doctor_clinic_spec

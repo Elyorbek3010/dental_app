@@ -468,4 +468,13 @@ export interface TranslationDictionary {
   visitServiceRequiredError: string;
   visitPaginationPrev: string;
   visitPaginationNext: string;
+  visitVoidServiceButton: string;
+  visitVoidServiceTitle: string;
+  visitVoidServiceMessage: string;
+  visitVoidReasonLabel: string;
+  visitVoidReasonPlaceholder: string;
+  visitVoidReasonRequiredError: string;
+  visitServiceVoidedSuccess: string;
+  visitServiceVoidedBadge: string;
+  visitVoidedByLabel: string;
 }

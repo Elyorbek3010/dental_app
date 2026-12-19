@@ -10,6 +10,7 @@ import type {
   VisitDetail,
   VisitListResponse,
   VisitServiceLine,
+  VoidVisitServicePayload,
 } from '../types/visits';
 
 export interface VisitFilters {
@@ -68,9 +69,14 @@ export async function addVisitServiceApi(
   });
 }
 
-export async function removeVisitServiceApi(visitId: number, lineId: number): Promise<void> {
-  await apiClient<void>(`/api/visits/${visitId}/services/${lineId}`, {
-    method: 'DELETE',
+export async function voidVisitServiceApi(
+  visitId: number,
+  lineId: number,
+  payload: VoidVisitServicePayload
+): Promise<VisitServiceLine> {
+  return apiClient<VisitServiceLine>(`/api/visits/${visitId}/services/${lineId}/void`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
   });
 }
 

@@ -284,20 +284,56 @@ export const PatientCardPage: React.FC = () => {
                       </thead>
                       <tbody className="divide-y divide-[#DCE9EE] dark:divide-[#253F5B]">
                         {v.services.map((line) => (
-                          <tr key={line.id}>
-                            <td className="px-3 py-2 font-medium text-[#14283F] dark:text-[#F1F5F9]">
-                              {line.service_name}
+                          <tr
+                            key={line.id}
+                            className={line.is_voided ? 'bg-rose-50/40 dark:bg-rose-950/15' : undefined}
+                          >
+                            <td className="px-3 py-2">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`font-medium ${
+                                    line.is_voided
+                                      ? 'line-through text-[#64748B] dark:text-[#94A3B8]'
+                                      : 'text-[#14283F] dark:text-[#F1F5F9]'
+                                  }`}
+                                >
+                                  {line.service_name}
+                                </span>
+                                {line.is_voided && (
+                                  <span className="inline-flex items-center rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/70 dark:text-rose-300">
+                                    {t.visitServiceVoidedBadge}
+                                  </span>
+                                )}
+                              </div>
+                              {line.is_voided && (
+                                <div className="mt-0.5 text-[11px] text-rose-700/90 dark:text-rose-300/90">
+                                  {line.void_reason}
+                                  {' · '}
+                                  {t.visitVoidedByLabel}: {line.voided_by_name || `#${line.voided_by_user_id}`}
+                                  {line.voided_at
+                                    ? ` (${new Date(line.voided_at).toLocaleString()})`
+                                    : ''}
+                                </div>
+                              )}
                             </td>
                             <td className="px-3 py-2 font-mono text-[#64748B] dark:text-[#A5B4C7]">
                               {line.tooth_number || '—'}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono tabular-nums">
+                            <td
+                              className={`px-3 py-2 text-right font-mono tabular-nums ${
+                                line.is_voided ? 'line-through text-[#64748B]' : ''
+                              }`}
+                            >
                               {formatMoney(line.unit_price, line.currency)}
                             </td>
                             <td className="px-3 py-2 text-right font-mono tabular-nums">
                               {line.quantity}
                             </td>
-                            <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums">
+                            <td
+                              className={`px-3 py-2 text-right font-mono font-semibold tabular-nums ${
+                                line.is_voided ? 'line-through text-[#64748B]' : ''
+                              }`}
+                            >
                               {formatMoney(line.total_price, line.currency)}
                             </td>
                           </tr>
