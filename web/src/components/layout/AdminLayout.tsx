@@ -4,6 +4,7 @@ import {
   BarChart3,
   BriefcaseMedical,
   Building2,
+  ClipboardList,
   History,
   LayoutDashboard,
   LogOut,
@@ -12,6 +13,7 @@ import {
   Settings2,
   Stethoscope,
   UserCog,
+  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -142,6 +144,16 @@ export const AdminLayout: React.FC = () => {
       to: '/admin/services',
       label: t.adminNavServices,
       icon: <BriefcaseMedical className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/admin/visits',
+      label: t.navVisits,
+      icon: <ClipboardList className="h-4.5 w-4.5" />,
+    },
+    {
+      to: '/admin/patients',
+      label: t.navPatients,
+      icon: <UserRound className="h-4.5 w-4.5" />,
     },
     {
       to: '/admin/doctors',

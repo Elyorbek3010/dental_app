@@ -55,7 +55,7 @@ def clean_test_database() -> None:
     with test_engine.connect() as conn:
         conn.execute(
             text(
-                "TRUNCATE TABLE queue_tickets, queues, doctors, services, specializations, users, clinics, push_devices "
+                "TRUNCATE TABLE visit_services, visits, queue_tickets, queues, doctors, services, specializations, users, clinics, push_devices "
                 "RESTART IDENTITY CASCADE;"
             )
         )

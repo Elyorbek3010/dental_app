@@ -11,6 +11,7 @@ from sqlalchemy import (
     Numeric,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -22,6 +23,12 @@ from app.db.base import Base
 class Service(Base):
     __tablename__ = "services"
     __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "clinic_id",
+            "specialization_id",
+            name="uq_services_id_clinic_spec",
+        ),
         CheckConstraint("price >= 0", name="ck_services_price_non_negative"),
         CheckConstraint("length(btrim(name)) > 0", name="ck_services_name_not_blank"),
         CheckConstraint("length(btrim(currency)) > 0", name="ck_services_currency_not_blank"),

@@ -9,6 +9,10 @@ import { DashboardOverviewPage } from './pages/DashboardOverviewPage';
 import { TodayQueuesPage } from './pages/TodayQueuesPage';
 import { QueueManagementPage } from './pages/QueueManagementPage';
 import { ReceptionServicesPage } from './pages/ReceptionServicesPage';
+import { VisitsPage } from './pages/VisitsPage';
+import { VisitDetailPage } from './pages/VisitDetailPage';
+import { PatientsPage } from './pages/PatientsPage';
+import { PatientCardPage } from './pages/PatientCardPage';
 import { PublicDisplayPage } from './pages/PublicDisplayPage';
 
 import { AdminLayout } from './components/layout/AdminLayout';
@@ -46,6 +50,10 @@ function App() {
               <Route path="queues" element={<TodayQueuesPage />} />
               <Route path="manage" element={<QueueManagementPage />} />
               <Route path="services" element={<ReceptionServicesPage />} />
+              <Route path="visits" element={<VisitsPage />} />
+              <Route path="visits/:visitId" element={<VisitDetailPage />} />
+              <Route path="patients" element={<PatientsPage />} />
+              <Route path="patients/:patientId" element={<PatientCardPage />} />
             </Route>
 
             {/* Protected Admin Dashboard */}
@@ -60,6 +68,10 @@ function App() {
               <Route index element={<AdminOverviewPage />} />
               <Route path="specializations" element={<AdminSpecializationsPage />} />
               <Route path="services" element={<AdminServicesPage />} />
+              <Route path="visits" element={<VisitsPage />} />
+              <Route path="visits/:visitId" element={<VisitDetailPage />} />
+              <Route path="patients" element={<PatientsPage />} />
+              <Route path="patients/:patientId" element={<PatientCardPage />} />
               <Route path="doctors" element={<AdminDoctorsPage />} />
               <Route path="receptionists" element={<AdminReceptionistsPage />} />
               <Route path="analytics" element={<AdminAnalyticsPage />} />

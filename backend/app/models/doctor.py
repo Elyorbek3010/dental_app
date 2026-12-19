@@ -1,4 +1,4 @@
-from sqlalchemy import ForeignKey, String
+from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -6,6 +6,14 @@ from app.db.base import Base
 
 class Doctor(Base):
     __tablename__ = "doctors"
+    __table_args__ = (
+        UniqueConstraint(
+            "id",
+            "clinic_id",
+            "specialization_id",
+            name="uq_doctors_id_clinic_spec",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
