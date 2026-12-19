@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiClient } from './client';
+import { API_BASE_URL, apiClient, getStoredAccessToken } from './client';
 import type {
   ClinicFinancialSummaryReport,
   DebtorsReport,
@@ -66,8 +66,8 @@ export async function downloadReportCsvApi(
   reportType: 'financial-summary' | 'department-financials' | 'top-services' | 'debtors',
   filters: ReportFilterParams & { sort_by?: TopServicesSortBy; q?: string } = {}
 ): Promise<void> {
-  const token = localStorage.getItem('dental_access_token');
-  const lang = localStorage.getItem('dental_app_lang') || 'uz';
+  const token = getStoredAccessToken();
+  const lang = localStorage.getItem('dental_reception_lang') || 'uz';
   const url = `${API_BASE_URL}/api/reports/export/${reportType}${buildParams(filters)}`;
   const res = await fetch(url, {
     method: 'GET',
