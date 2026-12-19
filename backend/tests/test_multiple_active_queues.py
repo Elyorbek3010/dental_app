@@ -15,6 +15,7 @@ from app.models.queue import Queue, ShiftStatus
 from app.models.queue_ticket import CheckInMethod, QueueTicket, TicketSource, TicketStatus
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.models.visit import Visit
 
 
 class MultipleActiveQueuesTest(unittest.TestCase):
@@ -122,6 +123,13 @@ class MultipleActiveQueuesTest(unittest.TestCase):
             ]
             q_ids = list(db.scalars(select(Queue.id).where(Queue.doctor_id.in_(doc_ids))).all())
             if q_ids:
+                db.execute(
+                    delete(Visit).where(
+                        Visit.queue_ticket_id.in_(
+                            select(QueueTicket.id).where(QueueTicket.queue_id.in_(q_ids))
+                        )
+                    )
+                )
                 db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(q_ids)))
                 db.execute(delete(Queue).where(Queue.id.in_(q_ids)))
             db.commit()

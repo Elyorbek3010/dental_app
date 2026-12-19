@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
   BellRing,
   CheckCircle,
   CheckCircle2,
+  ClipboardList,
   Clock,
   DoorClosed,
   FastForward,
@@ -58,6 +59,8 @@ type QueueListTab = 'WAITING' | 'COMPLETED' | 'INACTIVE';
 
 export const QueueManagementPage: React.FC = () => {
   const { t, language } = useI18n();
+  const location = useLocation();
+  const basePath = location.pathname.startsWith('/admin') ? '/admin' : '/reception';
   const [searchParams, setSearchParams] = useSearchParams();
   const queueIdParam = searchParams.get('queueId');
 
@@ -74,7 +77,11 @@ export const QueueManagementPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [checkInFilter, setCheckInFilter] = useState<'ALL' | 'CHECKED_IN' | 'NOT_CHECKED_IN'>('ALL');
   const [activeListTab, setActiveListTab] = useState<QueueListTab>('WAITING');
-  const [notice, setNotice] = useState<{ type: 'error' | 'success' | 'info'; message: string } | null>(null);
+  const [notice, setNotice] = useState<{
+    type: 'error' | 'success' | 'info';
+    message: string;
+    visitId?: number | null;
+  } | null>(null);
 
   const [isWalkInOpen, setIsWalkInOpen] = useState(false);
   const [walkInError, setWalkInError] = useState<string | null>(null);
@@ -310,6 +317,7 @@ export const QueueManagementPage: React.FC = () => {
       setNotice({
         type: 'success',
         message: `${baseMsg}${nextMsg}`,
+        visitId: completed.created_visit_id ?? null,
       });
       await Promise.all([loadTickets(selectedQueueId, true), loadQueuesList()]);
     } catch (err) {
@@ -735,11 +743,24 @@ export const QueueManagementPage: React.FC = () => {
       )}
 
       {notice && (
-        <AlertBanner
-          type={notice.type}
-          message={notice.message}
-          onClose={() => setNotice(null)}
-        />
+        <div className="space-y-2">
+          <AlertBanner
+            type={notice.type}
+            message={notice.message}
+            onClose={() => setNotice(null)}
+          />
+          {notice.visitId && (
+            <div className="flex justify-end">
+              <Link
+                to={`${basePath}/visits/${notice.visitId}`}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0D9488] px-3 py-1.5 text-xs font-semibold text-white shadow-2xs hover:bg-[#0F766E] dark:bg-[#14B8A6] dark:text-[#07131D]"
+              >
+                <ClipboardList className="h-3.5 w-3.5" />
+                {t.queueOpenCreatedVisit} #{notice.visitId}
+              </Link>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Primary Two-Column Operational Cockpit */}

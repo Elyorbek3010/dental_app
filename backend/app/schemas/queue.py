@@ -83,6 +83,7 @@ class QueueTicketResponse(BaseModel):
 
 class CompleteTicketResponse(QueueTicketResponse):
     auto_called_ticket: QueueTicketResponse | None = None
+    created_visit_id: int | None = None
 
 
 class MyTicketDoctorResponse(BaseModel):

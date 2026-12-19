@@ -871,3 +871,63 @@ def get_patient_card(
         ),
         visits=hydrated,
     )
+
+
+def ensure_visit_for_completed_ticket(
+    db: Session,
+    *,
+    queue: Queue,
+    doctor: Doctor,
+    ticket: QueueTicket,
+    actor_user_id: int,
+) -> Visit | None:
+    """
+    Idempotently ensures a V2 Visit exists for a completed queue ticket.
+    - Safely skips walk-in tickets where `ticket.patient_id is None`.
+    - Reuses an existing Visit if one is already linked to `ticket.id`.
+    - Validates clinic/patient/doctor consistency using existing multi-clinic rules.
+    - Creates the Visit with zero performed services and zero payments.
+    Runs inside the caller's transaction so ticket completion and Visit creation
+    commit or roll back atomically.
+    """
+    if ticket.patient_id is None:
+        return None
+
+    if doctor.clinic_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Doctor is not assigned to a clinic",
+        )
+
+    patient = _get_clinic_patient_or_404(db, doctor.clinic_id, ticket.patient_id)
+
+    existing_visit = db.scalar(
+        select(Visit).where(Visit.queue_ticket_id == ticket.id)
+    )
+    if existing_visit is not None:
+        if (
+            existing_visit.clinic_id != doctor.clinic_id
+            or existing_visit.patient_id != patient.id
+            or existing_visit.doctor_id != doctor.id
+        ):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Existing visit for this queue ticket does not match ticket clinic/patient/doctor",
+            )
+        return existing_visit
+
+    visit_date = _clinic_today(db, doctor.clinic_id)
+    visit = Visit(
+        clinic_id=doctor.clinic_id,
+        patient_id=patient.id,
+        doctor_id=doctor.id,
+        specialization_id=doctor.specialization_id,
+        queue_ticket_id=ticket.id,
+        visit_date=visit_date,
+        diagnosis=None,
+        notes=None,
+        created_by_user_id=actor_user_id,
+    )
+    db.add(visit)
+    db.flush()
+    return visit

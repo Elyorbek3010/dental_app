@@ -81,6 +81,7 @@ export interface QueueTicket {
 
 export interface CompleteQueueTicketResponse extends QueueTicket {
   auto_called_ticket?: QueueTicket | null;
+  created_visit_id?: number | null;
 }
 
 export interface WalkInPatientCreate {

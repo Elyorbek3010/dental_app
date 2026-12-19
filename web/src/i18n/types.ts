@@ -557,4 +557,5 @@ export interface TranslationDictionary {
   reportsDebtorsSearchPlaceholder: string;
   reportsUnpaidVisitsCol: string;
   reportsLastPaymentCol: string;
+  queueOpenCreatedVisit: string;
 }

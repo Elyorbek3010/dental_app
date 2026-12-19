@@ -14,6 +14,7 @@ from app.models.queue import Queue
 from app.models.queue_ticket import QueueTicket
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.models.visit import Visit
 
 
 class AdminAnalyticsRealtimeTest(unittest.TestCase):
@@ -153,6 +154,13 @@ class AdminAnalyticsRealtimeTest(unittest.TestCase):
         if doc_ids:
             q_ids = self.db.scalars(select(Queue.id).where(Queue.doctor_id.in_(doc_ids))).all()
             if q_ids:
+                self.db.execute(
+                    delete(Visit).where(
+                        Visit.queue_ticket_id.in_(
+                            select(QueueTicket.id).where(QueueTicket.queue_id.in_(q_ids))
+                        )
+                    )
+                )
                 self.db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(q_ids)))
                 self.db.execute(delete(Queue).where(Queue.id.in_(q_ids)))
                 self.db.commit()

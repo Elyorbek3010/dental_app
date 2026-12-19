@@ -555,6 +555,7 @@ export const uzTranslations: TranslationDictionary = {
   reportsDebtorsSearchPlaceholder: 'Bemor ismi, telefoni yoki ID boʻyicha qidirish...',
   reportsUnpaidVisitsCol: 'Qarzli tashriflar',
   reportsLastPaymentCol: 'Oxirgi toʻlov',
+  queueOpenCreatedVisit: 'Tashrifni ochish',
 };
 
 export const ruTranslations: TranslationDictionary = {
@@ -1112,6 +1113,7 @@ export const ruTranslations: TranslationDictionary = {
   reportsDebtorsSearchPlaceholder: 'Поиск по имени, телефону или ID пациента...',
   reportsUnpaidVisitsCol: 'Визиты с долгом',
   reportsLastPaymentCol: 'Последняя оплата',
+  queueOpenCreatedVisit: 'Открыть визит',
 };
 
 export const enTranslations: TranslationDictionary = {
@@ -1669,6 +1671,7 @@ export const enTranslations: TranslationDictionary = {
   reportsDebtorsSearchPlaceholder: 'Search by patient name, phone, or ID...',
   reportsUnpaidVisitsCol: 'Unpaid Visits',
   reportsLastPaymentCol: 'Last Payment',
+  queueOpenCreatedVisit: 'Open Visit',
 };
 
 export const translations: Record<Language, TranslationDictionary> = {
