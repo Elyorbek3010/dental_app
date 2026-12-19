@@ -11,6 +11,7 @@ from app.api.notifications import router as notifications_router
 from app.api.payments import payments_router
 from app.api.public import router as public_router
 from app.api.queues import router as queues_router
+from app.api.reports import reports_router
 from app.api.services import router as services_router
 from app.api.visits import patients_router, visits_router
 from app.core.config import settings
@@ -60,6 +61,7 @@ app.include_router(services_router)
 app.include_router(visits_router)
 app.include_router(patients_router)
 app.include_router(payments_router)
+app.include_router(reports_router)
 
 
 @app.get("/api/health")
