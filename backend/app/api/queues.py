@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_db, get_language, require_roles
+from app.api.visits import ensure_visit_for_completed_ticket
 from app.core.config import settings
 from app.core.security import create_check_in_qr_token, decode_check_in_qr_token
 from app.models.clinic import Clinic
@@ -1350,6 +1351,7 @@ def _commit_and_build_handoff_response(
     background_tasks: BackgroundTasks = None,
     *,
     jumped_candidate_ids: list[int] | None = None,
+    created_visit_id: int | None = None,
 ) -> CompleteTicketResponse:
     """Commit ticket transition + optional auto-call atomically and schedule notifications."""
     auto_called_ticket = advance_result.called_ticket
@@ -1379,6 +1381,7 @@ def _commit_and_build_handoff_response(
     response = CompleteTicketResponse.model_validate(ticket)
     if auto_called_ticket is not None:
         response.auto_called_ticket = QueueTicketResponse.model_validate(auto_called_ticket)
+    response.created_visit_id = created_visit_id
     return response
 
 
@@ -1422,8 +1425,16 @@ def complete_patient(
     jumped_ids = get_active_tickets_with_four_plus_ahead(db, queue.id)
     ticket.status = TicketStatus.COMPLETED
     ticket.completed_at = datetime.now(timezone.utc)
-    # Flush COMPLETED transition before checking active tickets or running Smart Call advance
+    # Flush COMPLETED transition before checking active tickets, creating V2 Visit, or running Smart Call advance
     db.flush()
+
+    created_visit = ensure_visit_for_completed_ticket(
+        db,
+        queue=queue,
+        doctor=doctor,
+        ticket=ticket,
+        actor_user_id=current_user.id,
+    )
 
     advance_result = _maybe_auto_advance_queue(db, queue, doctor)
     return _commit_and_build_handoff_response(
@@ -1435,6 +1446,7 @@ def complete_patient(
         primary_notification_fn=schedule_completed_notification,
         background_tasks=background_tasks,
         jumped_candidate_ids=jumped_ids,
+        created_visit_id=created_visit.id if created_visit is not None else None,
     )
 
 

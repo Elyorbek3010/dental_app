@@ -19,6 +19,7 @@ from app.models.queue import Queue, SmartCallMode
 from app.models.queue_ticket import CheckInMethod, QueueTicket, TicketSource, TicketStatus
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.models.visit import Visit
 from app.services.smart_call_timer import process_expired_called_tickets
 from tests.test_db import TestSessionLocal as SessionLocal
 
@@ -139,6 +140,13 @@ class SmartCallModeTest(unittest.TestCase):
             doctor_ids = [cls.doctor1.id, cls.doctor2.id, cls.doctor_other.id]
             q_ids = list(db.scalars(select(Queue.id).where(Queue.doctor_id.in_(doctor_ids))).all())
             if q_ids:
+                db.execute(
+                    delete(Visit).where(
+                        Visit.queue_ticket_id.in_(
+                            select(QueueTicket.id).where(QueueTicket.queue_id.in_(q_ids))
+                        )
+                    )
+                )
                 db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(q_ids)))
                 db.execute(delete(Queue).where(Queue.id.in_(q_ids)))
             db.commit()
@@ -149,6 +157,13 @@ class SmartCallModeTest(unittest.TestCase):
             doctor_ids = [self.doctor1.id, self.doctor2.id, self.doctor_other.id]
             q_ids = list(db.scalars(select(Queue.id).where(Queue.doctor_id.in_(doctor_ids))).all())
             if q_ids:
+                db.execute(
+                    delete(Visit).where(
+                        Visit.queue_ticket_id.in_(
+                            select(QueueTicket.id).where(QueueTicket.queue_id.in_(q_ids))
+                        )
+                    )
+                )
                 db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(q_ids)))
                 db.execute(delete(Queue).where(Queue.id.in_(q_ids)))
             db.commit()

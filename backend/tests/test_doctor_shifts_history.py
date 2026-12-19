@@ -20,6 +20,7 @@ from app.models.queue import Queue, ShiftStatus, SmartCallMode
 from app.models.queue_ticket import CheckInMethod, QueueTicket, TicketSource, TicketStatus
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.models.visit import Visit
 from app.services.smart_call_timer import process_expired_called_tickets
 from tests.test_db import TestSessionLocal as SessionLocal
 
@@ -126,6 +127,13 @@ class DoctorShiftsAndHistoryTest(unittest.TestCase):
             doc_ids = [cls.doc1.id, cls.doc2.id, cls.doc_c2.id]
             q_ids = list(db.scalars(select(Queue.id).where(Queue.doctor_id.in_(doc_ids))).all())
             if q_ids:
+                db.execute(
+                    delete(Visit).where(
+                        Visit.queue_ticket_id.in_(
+                            select(QueueTicket.id).where(QueueTicket.queue_id.in_(q_ids))
+                        )
+                    )
+                )
                 db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(q_ids)))
                 db.execute(delete(Queue).where(Queue.id.in_(q_ids)))
             db.commit()
@@ -536,6 +544,13 @@ class DoctorShiftsAndHistoryTest(unittest.TestCase):
             with SessionLocal() as db:
                 f_qids = list(db.scalars(select(Queue.id).where(Queue.doctor_id == formula_doc.id)).all())
                 if f_qids:
+                    db.execute(
+                        delete(Visit).where(
+                            Visit.queue_ticket_id.in_(
+                                select(QueueTicket.id).where(QueueTicket.queue_id.in_(f_qids))
+                            )
+                        )
+                    )
                     db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(f_qids)))
                     db.execute(delete(Queue).where(Queue.id.in_(f_qids)))
                 db.execute(delete(Doctor).where(Doctor.id == formula_doc.id))
@@ -628,6 +643,13 @@ class DoctorShiftsAndHistoryTest(unittest.TestCase):
             with SessionLocal() as db:
                 p_qids = list(db.scalars(select(Queue.id).where(Queue.doctor_id == period_doc.id)).all())
                 if p_qids:
+                    db.execute(
+                        delete(Visit).where(
+                            Visit.queue_ticket_id.in_(
+                                select(QueueTicket.id).where(QueueTicket.queue_id.in_(p_qids))
+                            )
+                        )
+                    )
                     db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(p_qids)))
                     db.execute(delete(Queue).where(Queue.id.in_(p_qids)))
                 db.execute(delete(Doctor).where(Doctor.id == period_doc.id))

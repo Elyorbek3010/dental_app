@@ -12,6 +12,7 @@ from app.models.queue import Queue
 from app.models.queue_ticket import QueueTicket, TicketStatus
 from app.models.specialization import Specialization
 from app.models.user import User, UserRole
+from app.models.visit import Visit
 from tests.test_db import TestSessionLocal as SessionLocal
 
 
@@ -141,6 +142,13 @@ class ReceptionCompletedPatientsTest(unittest.TestCase):
         for doc in (self.doctor1, self.doctor2):
             q_ids = self.db.scalars(select(Queue.id).where(Queue.doctor_id == doc.id)).all()
             if q_ids:
+                self.db.execute(
+                    delete(Visit).where(
+                        Visit.queue_ticket_id.in_(
+                            select(QueueTicket.id).where(QueueTicket.queue_id.in_(q_ids))
+                        )
+                    )
+                )
                 self.db.execute(delete(QueueTicket).where(QueueTicket.queue_id.in_(q_ids)))
                 self.db.execute(delete(Queue).where(Queue.id.in_(q_ids)))
         self.db.commit()
